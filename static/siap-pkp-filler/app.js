@@ -1203,7 +1203,7 @@
             appendLog(`  ${ks.kriteriaOk}/${ks.kriteria} kriteria, ${ks.prosedurOk}/${filteredList.length} prosedur dapat kode KKP`,
                 ks.prosedurOk === filteredList.length ? 'ok' : 'skip');
             if (ks.recovered) appendLog(`  ↻ ${ks.recovered} kriteria sempat lambat, berhasil diambil ulang`, 'ok');
-            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria tetap gagal diambil setelah 2× ulang: ${ks.firstErr} — langkahnya dilewati; klik Mulai Lagi nanti, yang sudah terisi otomatis dilewati`, 'skip');
+            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria tetap gagal diambil setelah 2× ulang: ${ks.firstErr} — langkahnya dilewati. Jalankan lagi nanti dengan centang "Skip prosedur yang sudah terisi" supaya yang sudah masuk tidak dikirim ulang`, 'skip');
             matchResult = matchKinerja(filteredList, state.excelData, state.prosedurList);
             const webEx = [...new Set(filteredList.map(p => p.kkp).filter(Boolean))].slice(0, 3).join(', ');
             const xlEx = [...new Set(state.excelData.map(d => normKkp(d.no)).filter(Boolean))].slice(0, 3).join(', ');

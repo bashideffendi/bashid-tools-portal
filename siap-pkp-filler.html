@@ -3,136 +3,394 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SIAP PKP Filler — Bookmarklet</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { theme: { extend: { colors: {
-            primary: { 50: '#f0f4ff', 100: '#dbe4ff', 200: '#bac8ff', 400: '#748ffc', 500: '#5c7cfa', 600: '#4c6ef5', 700: '#4263eb' },
-            amber: { 50: '#fff9db', 100: '#fff3bf', 500: '#fcc419', 600: '#fab005' },
-            mint: { 50: '#e6fcf5', 100: '#c3fae8', 500: '#20c997' },
-            grape: { 50: '#f8f0fc', 100: '#f3d9fa', 500: '#cc5de8', 600: '#be4bdb' },
-        }}}}
-    </script>
+    <title>SIAP PKP Filler</title>
+    <meta name="description" content="Bookmarklet untuk mengisi kolom Hasil Pengujian di SIAP BPK dari berkas Excel PKP, untuk pemeriksaan laporan keuangan dan kinerja.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#E8EAFD">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        .gradient-text { background: linear-gradient(135deg, #4c6ef5, #be4bdb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .hero-bg { background: radial-gradient(ellipse at 20% 50%, rgba(76,110,245,.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(190,75,219,.06) 0%, transparent 50%), linear-gradient(180deg, #f8f9ff 0%, #fff 100%); }
-        .card { background: white; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid #f1f3f5; }
-        .bookmarklet-btn { background: linear-gradient(135deg, #4c6ef5, #7c3aed); color: white; padding: 14px 28px; border-radius: 12px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 6px 20px rgba(76,110,245,.35); cursor: grab; user-select: none; text-decoration: none; transition: all .15s; }
-        .bookmarklet-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(76,110,245,.45); }
-        .bookmarklet-btn:active { cursor: grabbing; }
+        :root {
+            --bg: #E8EAFD; --panel: #FFFFFF; --line: #DCDFF6; --line-2: #ECEEFB;
+            --ink: #15171B; --ink-2: #353A47; --muted: #5B6178; --faint: #8A8FA6;
+            --brand: #3C4CDC; --brand-d: #2F3CB8; --brand-soft: #EEF0FE; --accent: #FC7454;
+            --ok: #1F7A55; --ok-soft: #E9F6F0;
+            --warn-bg: #FEF6E8; --warn-line: #F3D19A; --warn-ink: #8A6218; --warn-strong: #5A430F;
+            --radius: 18px;
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { background: var(--bg); color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+        a { color: var(--brand); }
+        .mono { font-size: .92em; color: var(--ink); }
+        code, kbd, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+        .wrap { max-width: 780px; margin: 0 auto; padding: 0 20px; }
+
+        /* Bilah atas */
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 0 18px; }
+        .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
+        .back:hover { color: var(--ink); }
+        .ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.6); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+
+        /* Kartu */
+        .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 12px 32px -24px rgba(60,76,220,.35); }
+        section.panel { padding: 30px 32px; margin-bottom: 18px; }
+
+        /* Hero */
+        .hero { padding: 34px 32px 0; margin-bottom: 18px; overflow: hidden; }
+        .lockup { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+        .lockup img { height: 40px; width: auto; display: block; }
+        .lockup .sep { width: 1px; height: 28px; background: var(--line); }
+        .lockup .name { font-weight: 800; font-size: 19px; letter-spacing: -.02em; color: var(--ink); line-height: 1.1; }
+        .lockup .name b { color: var(--accent); }
+        h1 { text-wrap: balance; margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -.028em; font-weight: 700; color: var(--ink); }
+        .lead { text-wrap: pretty; margin: 0 0 20px; font-size: 16px; line-height: 1.65; color: var(--muted); max-width: 600px; }
+        .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 28px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+        .facts li { display: inline-flex; align-items: center; gap: 7px; }
+        .facts svg { color: var(--brand); flex: none; }
+        .install { margin: 0 -32px; padding: 26px 32px 30px; background: linear-gradient(#F7F8FF, #F3F4FE); border-top: 1px solid var(--line-2); display: grid; grid-template-columns: 1fr auto; gap: 18px 28px; align-items: center; }
+        .install h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+        .install p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+        .bm { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px 14px 18px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; letter-spacing: -.005em; text-decoration: none; cursor: grab; user-select: none; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 22px -12px rgba(60,76,220,.9); transition: background .15s, transform .15s; white-space: nowrap; }
+        .bm:hover { background: var(--brand-d); transform: translateY(-1px); }
+        .bm:active { cursor: grabbing; }
+        .bm .grip { opacity: .7; }
+        .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--faint); overflow: hidden; }
+        .bar .dots { display: inline-flex; gap: 5px; margin-right: 4px; }
+        .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #E3E5F3; display: block; }
+        .bar .bk { padding: 3px 9px; border-radius: 6px; background: #F4F5FA; white-space: nowrap; }
+        .bar .slot { padding: 2px 9px; border-radius: 6px; border: 1.5px dashed var(--brand); color: var(--brand); font-weight: 600; background: var(--brand-soft); white-space: nowrap; }
+        .bar .note { margin-left: auto; white-space: nowrap; }
+
+        /* Judul bagian */
+        .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 34px 4px 14px; }
+        .sec-h h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+        .sec-h span { font-size: 13px; color: var(--muted); }
+
+        /* Langkah */
+        .step-h { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .step-n { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; color: var(--brand); background: var(--brand-soft); border: 1px solid #DDE1FC; border-radius: 9px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
+        .step-h h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.015em; line-height: 1.3; }
+        .step-h small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+        ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+        ol.steps > li { counter-increment: s; position: relative; padding: 0 0 16px 40px; }
+        ol.steps > li:last-child { padding-bottom: 0; }
+        ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #CDD2F7; color: var(--brand); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
+        ol.steps > li::after { content: ""; position: absolute; left: 11.5px; top: 30px; bottom: 6px; width: 1px; background: var(--line-2); }
+        ol.steps > li:last-child::after { display: none; }
+        ol.steps p { margin: 0; }
+        ol.steps p + p { margin-top: 6px; }
+        strong { color: var(--ink); font-weight: 600; }
+        .ui { font-weight: 600; color: var(--ink); white-space: nowrap; }
+        .opts .ui { background: #F2F3FB; border: 1px solid #E4E6F5; border-radius: 6px; padding: 1px 7px; }
+        kbd { font-size: 12px; color: var(--ink); background: #fff; border: 1px solid #D5D8EA; border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+        code { font-size: 13px; color: var(--ink); background: #F2F3FB; border-radius: 5px; padding: 1px 5px; }
+        .path { display: inline; }
+        .path span { font-weight: 600; color: var(--ink); white-space: nowrap; }
+        .path span + span::before { content: "›"; color: var(--faint); font-weight: 500; margin: 0 6px; }
+        .keys { white-space: nowrap; }
+        .path span { display: inline-block; }
+        .path.blk { display: block; margin-top: 2px; }
+        .opts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+        .opts li { display: grid; grid-template-columns: minmax(0, 250px) 1fr; gap: 4px 14px; align-items: start; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: #FBFBFF; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+        .opts li .ui { justify-self: start; white-space: normal; }
+        .sub-note { margin-top: 8px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+        .tip { display: flex; gap: 12px; margin: 4px 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--brand-soft); border: 1px solid #DDE1FC; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+        .tip svg { flex: none; color: var(--brand); margin-top: 2px; }
+        .tip b { color: var(--brand-d); font-weight: 700; }
+
+        /* Tabel format */
+        .fmt { width: 100%; border-collapse: separate; border-spacing: 0; margin: 12px 0 4px; font-size: 13.5px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+        .fmt th, .fmt td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; line-height: 1.5; }
+        .fmt th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #F7F8FE; }
+        .fmt tr:last-child td { border-bottom: 0; }
+        .fmt td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+        .fmt .col { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--brand); margin-right: 4px; }
+        .fmt .dim { color: var(--faint); }
+
+        /* Keamanan */
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .item { padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 14px; background: #FBFBFF; }
+        .item h4 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+        .item p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+        .ic { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--ok-soft); color: var(--ok); }
+        .ic.w { background: var(--warn-bg); color: #C77C11; }
+
+        /* FAQ */
+        .faq details { border-bottom: 1px solid var(--line-2); }
+        .faq details:last-child { border-bottom: 0; }
+        .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 2px; font-weight: 600; font-size: 15px; color: var(--ink); }
+        .faq summary::-webkit-details-marker { display: none; }
+        .faq summary:hover { color: var(--brand); }
+        .faq summary::after { content: ""; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+        .faq details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+        .faq .ans { padding: 0 2px 16px; font-size: 14.5px; color: var(--ink-2); }
+        .faq .ans p { margin: 0; }
+        .faq .ans p + p { margin-top: 6px; }
+        section.faq { padding-top: 12px; padding-bottom: 12px; }
+
+        /* Kaki */
+        footer { padding: 26px 4px 44px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+        footer a { color: var(--muted); font-weight: 600; text-decoration: none; }
+        footer a:hover { color: var(--ink); }
+        footer .disc { color: var(--faint); }
+
+        @media (max-width: 640px) {
+            body { font-size: 14.5px; }
+            .wrap { padding: 0 16px; }
+            .hero { padding: 26px 20px 0; }
+            section.panel { padding: 22px 20px; }
+            .install { margin: 0 -20px; padding: 22px 20px 24px; grid-template-columns: 1fr; }
+            .bm { justify-content: center; }
+            .bar .note { display: none; }
+            h1 { font-size: 27px; }
+            .lead { font-size: 15px; }
+            .lockup img { height: 32px; }
+            .opts li { grid-template-columns: 1fr; }
+            .lockup .name { font-size: 17px; }
+            .grid2 { grid-template-columns: 1fr; }
+            .fmt th:nth-child(3), .fmt td:nth-child(3) { display: none; }
+            .fmt .kin-kkp { display: inline; }
+            .sec-h { flex-direction: column; gap: 2px; }
+        }
+        .fmt .kin-kkp { display: none; }
     </style>
 </head>
-<body class="min-h-screen hero-bg">
-    <!-- Gerbang masuk: kode OTP ke email @bpk.go.id, memakai server login Tempe (akun sama). Tampilan meniru login Tempe, warna kartu SIAP di masbash.id. -->
+<body>
+    <!-- Gerbang masuk = landing: penjelasan alat di kiri, login kode OTP (server login Tempe, akun sama) di kanan. -->
     <style>
         html.tg-kunci, html.tg-kunci body { overflow: hidden; }
-        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; background: #E8EAFD; color: #15171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+            background: radial-gradient(1000px 560px at 8% -12%, rgba(60,76,220,.16), transparent 62%), radial-gradient(760px 520px at 104% 108%, rgba(252,116,84,.11), transparent 60%), var(--bg); }
         #auth-gate * { box-sizing: border-box; }
         #auth-gate button, #auth-gate input { font: inherit; color: inherit; }
-        #auth-gate .tg-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-wrap: wrap; background: #E8EAFD; }
-        #auth-gate .tg-col-l { flex: 1 1 100%; min-width: 340px; display: flex; flex-direction: column; padding: 30px clamp(28px,4vw,64px); }
-        #auth-gate .tg-wm { display: flex; align-items: baseline; gap: 1px; font-weight: 800; font-size: 22px; letter-spacing: -.035em; color: #3C4CDC; }
-        #auth-gate .tg-wm b { color: #FC7454; font-weight: 800; }
-        #auth-gate .tg-form { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 392px; width: 100%; margin: 0 auto; padding: 40px 0; }
+        #auth-gate .tg-page { position: relative; max-width: 1160px; margin: 0 auto; padding: 28px 36px 40px; }
+        #auth-gate .tg-page::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(60,76,220,.10) 1px, transparent 1px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(#000, transparent 70%); mask-image: linear-gradient(#000, transparent 70%); pointer-events: none; }
+        #auth-gate .tg-top { position: relative; display: flex; align-items: center; justify-content: space-between; margin-bottom: 52px; }
+        #auth-gate .tg-lockup { display: flex; align-items: center; gap: 14px; }
+        #auth-gate .tg-lockup img { height: 38px; width: auto; display: block; }
+        #auth-gate .tg-lockup .sep { width: 1px; height: 26px; background: #C3C8F0; }
+        #auth-gate .tg-lockup .nm { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: var(--ink); }
+        #auth-gate .tg-ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.7); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+        #auth-gate .tg-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 392px; grid-template-areas: "hero card" "shot card" "how card" "feats card" "foot card"; column-gap: 64px; }
+        #auth-gate .tg-hero { grid-area: hero; }
+        #auth-gate .tg-shot { grid-area: shot; }
+        #auth-gate .tg-how { grid-area: how; }
+        #auth-gate .tg-feats { grid-area: feats; }
+        #auth-gate .tg-foot { grid-area: foot; }
+        #auth-gate .tg-card { grid-area: card; align-self: start; position: sticky; top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 30px 26px; box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 30px 60px -32px rgba(60,76,220,.55); }
+
+        /* Hero */
+        #auth-gate .tg-hero h1 { text-wrap: balance; margin: 0 0 16px; font-size: 46px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; color: var(--ink); }
+        #auth-gate .tg-hero h1 em { font-style: normal; color: var(--brand); }
+        #auth-gate .tg-hero p { text-wrap: pretty; margin: 0; font-size: 17px; line-height: 1.65; color: var(--muted); max-width: 590px; }
+        #auth-gate .tg-facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+        #auth-gate .tg-facts li { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--ink-2); background: rgba(255,255,255,.72); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 10px; }
+        #auth-gate .tg-facts svg { color: var(--brand); }
+
+        /* Cuplikan panel (meniru tampilan panel asli di SIAP) */
+        #auth-gate .tg-shot { margin: 40px 0 0; }
+        #auth-gate .win { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 40px 80px -40px rgba(30,40,120,.45), 0 2px 6px rgba(21,23,27,.05); overflow: hidden; }
+        #auth-gate .win-bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; background: #F6F7FD; border-bottom: 1px solid var(--line-2); }
+        #auth-gate .win-bar i { width: 10px; height: 10px; border-radius: 50%; background: #DCDFF0; display: block; }
+        #auth-gate .win-url { margin-left: 10px; flex: 1; max-width: 300px; height: 24px; border-radius: 7px; background: #fff; border: 1px solid var(--line-2); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint); display: flex; align-items: center; padding: 0 10px; }
+        #auth-gate .win-tag { margin-left: auto; font-size: 11px; font-weight: 600; color: #93570A; background: #FFF8EB; border: 1px solid #F3D19A; border-radius: 5px; padding: 1px 8px; }
+        #auth-gate .win-body { padding: 18px 20px 20px; }
+        #auth-gate .pn-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+        #auth-gate .pn-h b { font-size: 15px; color: var(--ink); }
+        #auth-gate .pn-h span { font-size: 11.5px; color: var(--faint); }
+        #auth-gate .pn-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+        #auth-gate .pn-done { font-size: 13px; color: #11643F; background: #E3F6EC; border: 1px solid #BFE8D2; border-radius: 9px; padding: 8px 12px; margin-bottom: 12px; }
+        #auth-gate .pn-prog { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+        #auth-gate .pn-prog b { color: var(--brand); }
+        #auth-gate .pn-bar { height: 7px; border-radius: 99px; background: linear-gradient(90deg, #3C4CDC, #7C5CF0); margin-bottom: 12px; }
+        #auth-gate .pn-log { background: #111735; border-radius: 10px; padding: 11px 13px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.75; color: #C9CEE8; white-space: pre; overflow: hidden; }
+        #auth-gate .pn-log .i { color: #8FA2FF; }
+        #auth-gate .pn-log .o { color: #6EE7A8; }
+        #auth-gate .pn-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+        #auth-gate .pn-stats div { border-radius: 10px; padding: 8px 6px; text-align: center; }
+        #auth-gate .pn-stats b { display: block; font-size: 20px; line-height: 1.2; }
+        #auth-gate .pn-stats span { font-size: 9.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+        #auth-gate .s1 { background: #E3F6EC; color: #11643F; } #auth-gate .s2 { background: #FDE8E8; color: #9B2C2C; } #auth-gate .s3 { background: #FEF3D7; color: #8A5A0B; } #auth-gate .s4 { background: #EEF0F6; color: #4A5068; }
+
+        /* Bagian bawah */
+        #auth-gate .tg-sec { margin-top: 56px; }
+        #auth-gate .tg-sec h2 { margin: 0 0 16px; font-size: 22px; letter-spacing: -.02em; font-weight: 700; color: var(--ink); }
+        #auth-gate .tg-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        #auth-gate .tg-steps div { background: rgba(255,255,255,.78); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 18px; }
+        #auth-gate .tg-steps .n { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: var(--brand); }
+        #auth-gate .tg-steps b { display: block; margin: 6px 0 4px; font-size: 15px; color: var(--ink); }
+        #auth-gate .tg-steps p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+        #auth-gate .tg-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        #auth-gate .tg-list li { display: flex; gap: 12px; padding: 15px 16px; background: rgba(255,255,255,.78); border: 1px solid var(--line); border-radius: 16px; }
+        #auth-gate .tg-list .fi { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+        #auth-gate .tg-list b { display: block; font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+        #auth-gate .tg-list span { display: block; font-size: 13px; line-height: 1.55; color: var(--muted); }
+        #auth-gate .tg-foot { margin: 44px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--faint); }
+
+        /* Kartu masuk */
         #auth-gate.tg-cek .tg-form > * { visibility: hidden; }
-        #auth-gate .tg-kicker { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B616B; margin-bottom: 14px; }
-        #auth-gate h1 { font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: -.025em; color: #15171B; margin: 0 0 12px; }
-        #auth-gate .tg-sub { font-size: 14px; line-height: 1.6; color: #5B616B; margin: 0 0 30px; }
-        #auth-gate label { display: block; font-size: 12px; font-weight: 600; color: #5B616B; margin-bottom: 8px; cursor: pointer; }
-        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 54px; padding: 0 16px; background: #fff; border: 1.5px solid #C9CEF2; border-radius: 12px; transition: border-color .15s; cursor: text; }
-        #auth-gate .tg-field.focus { border-color: #3C4CDC; box-shadow: 0 0 0 3px rgba(60,76,220,.20); }
-        #auth-gate .tg-field input { flex: 1; align-self: stretch; border: none; outline: none; background: transparent; font-size: 14px; color: #15171B; min-width: 0; padding: 0; }
+        #auth-gate .tg-kicker { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--brand); margin-bottom: 10px; }
+        #auth-gate .tg-card h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; letter-spacing: -.02em; font-weight: 700; color: var(--ink); }
+        #auth-gate .tg-sub { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 0 0 22px; }
+        #auth-gate label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; cursor: pointer; }
+        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 16px; background: #fff; border: 1.5px solid #C9CEF2; border-radius: 12px; transition: border-color .15s; cursor: text; }
+        #auth-gate .tg-field.focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(60,76,220,.20); }
+        #auth-gate .tg-field input { flex: 1; align-self: stretch; border: none; outline: none; background: transparent; font-size: 14.5px; color: var(--ink); min-width: 0; padding: 0; }
         #auth-gate .tg-field input#tg-otp { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .45em; font-variant-numeric: tabular-nums lining-nums; }
-        #auth-gate .tg-ok { display: none; align-items: center; color: #3C4CDC; }
+        #auth-gate .tg-ok { display: none; align-items: center; color: var(--brand); }
         #auth-gate .tg-ok.on { display: flex; }
         #auth-gate .tg-hint { height: 0; overflow: hidden; opacity: 0; transition: height .2s, opacity .2s; font-size: 12px; color: #a23b33; }
         #auth-gate .tg-hint.on { height: 22px; opacity: 1; margin-top: 8px; }
-        #auth-gate .tg-btn { width: 100%; height: 52px; margin-top: 16px; border: none; border-radius: 11px; background: #3C4CDC; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s; }
-        #auth-gate .tg-btn:hover { background: #2F3CB8; }
+        #auth-gate .tg-btn { width: 100%; height: 50px; margin-top: 14px; border: none; border-radius: 11px; background: var(--brand); color: #fff; font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s; box-shadow: 0 10px 22px -14px rgba(60,76,220,.9); }
+        #auth-gate .tg-btn:hover { background: var(--brand-d); }
         #auth-gate .tg-btn:disabled { opacity: .55; cursor: default; }
-        #auth-gate .tg-warn { display: flex; gap: 11px; margin-top: 26px; padding: 14px 16px; border: 1px solid #F3D19A; border-radius: 11px; background: #FEF6E8; }
-        #auth-gate .tg-warn svg { flex: none; margin-top: 1px; }
-        #auth-gate .tg-warn p { margin: 0; font-size: 12px; line-height: 1.6; color: #8A6218; }
-        #auth-gate .tg-warn b { color: #5A430F; font-weight: 700; }
-        #auth-gate .tg-msg { font-size: 13px; margin-top: 13px; line-height: 1.5; }
+        #auth-gate .tg-msg { font-size: 13px; margin-top: 12px; line-height: 1.5; }
+        #auth-gate .tg-msg:empty { margin-top: 0; }
         #auth-gate .tg-msg.err { color: #a23b33; }
-        #auth-gate .tg-msg.ok { color: #2F3CB8; }
-        #auth-gate .tg-devotp { display: inline-block; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: #2F3CB8; letter-spacing: .12em; }
-        #auth-gate .tg-lnk { background: none; border: 0; color: #5B616B; font-size: 13px; margin-top: 14px; padding: 4px 0; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
-        #auth-gate .tg-lnk:hover { color: #15171B; }
+        #auth-gate .tg-msg.ok { color: var(--brand-d); }
+        #auth-gate .tg-devotp { display: inline-block; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--brand-d); letter-spacing: .12em; }
+        #auth-gate .tg-lnk { background: none; border: 0; color: var(--muted); font-size: 13px; margin-top: 12px; padding: 4px 0; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
+        #auth-gate .tg-lnk:hover { color: var(--ink); }
+        #auth-gate .tg-warn { display: flex; gap: 10px; margin-top: 20px; padding: 12px 14px; border: 1px solid var(--warn-line); border-radius: 11px; background: var(--warn-bg); }
+        #auth-gate .tg-warn svg { flex: none; margin-top: 2px; }
+        #auth-gate .tg-warn p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--warn-ink); }
+        #auth-gate .tg-warn b { color: var(--warn-strong); font-weight: 700; }
         #auth-gate .tg-hide { display: none !important; }
-        @media (max-width: 600px) {
-            #auth-gate .tg-col-l { padding: 18px 22px; min-width: 0; }
-            #auth-gate .tg-form { padding: 10px 0; max-width: none; }
-            #auth-gate .tg-kicker { margin-bottom: 9px; }
-            #auth-gate h1 { font-size: 24px; margin: 0 0 8px; }
-            #auth-gate .tg-sub { font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
-            #auth-gate label { margin-bottom: 6px; }
-            #auth-gate .tg-field { height: 50px; padding: 0 14px; }
-            #auth-gate .tg-btn { height: 48px; margin-top: 13px; }
-            #auth-gate .tg-lnk { font-size: 12px; margin-top: 11px; padding: 10px 0; }
-            #auth-gate .tg-warn { margin-top: 16px; padding: 11px 13px; gap: 9px; }
-            #auth-gate .tg-warn p { font-size: 11px; line-height: 1.5; }
-            #auth-gate .tg-warn svg { width: 16px; height: 16px; }
+
+        @media (max-width: 960px) {
+            #auth-gate .tg-page { padding: 22px 20px 32px; }
+            #auth-gate .tg-top { margin-bottom: 32px; }
+            #auth-gate .tg-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "card" "shot" "how" "feats" "foot"; }
+            #auth-gate .tg-card { position: static; margin-top: 28px; max-width: 480px; width: 100%; }
+            #auth-gate .tg-hero h1 { font-size: 38px; }
         }
-        @media (max-width: 600px) and (max-height: 680px) {
-            #auth-gate .tg-col-l { padding: 12px 20px; }
-            #auth-gate .tg-form { padding: 4px 0; }
-            #auth-gate .tg-sub { margin: 0 0 14px; }
-            #auth-gate .tg-warn { margin-top: 12px; }
+        @media (max-width: 600px) {
+            #auth-gate .tg-page { padding: 18px 16px 28px; }
+            #auth-gate .tg-lockup img { height: 30px; }
+            #auth-gate .tg-lockup .nm { font-size: 16px; }
+            #auth-gate .tg-hero h1 { font-size: 30px; }
+            #auth-gate .tg-hero p { font-size: 15.5px; }
+            #auth-gate .tg-card { padding: 22px 20px 20px; border-radius: 18px; }
+            #auth-gate .tg-steps, #auth-gate .tg-list { grid-template-columns: 1fr; }
+            #auth-gate .win-url { display: none; }
+            #auth-gate .pn-log { font-size: 10.5px; }
+            #auth-gate .pn-stats b { font-size: 17px; }
+            #auth-gate .pn-stats span { font-size: 8.5px; }
+            #auth-gate .tg-sec { margin-top: 40px; }
         }
     </style>
     <div id="auth-gate" class="tg-cek" role="dialog" aria-modal="true" aria-labelledby="tg-judul">
-      <div class="tg-wrap">
-        <div class="tg-col-l">
-          <div class="tg-wm">pkp<b>·</b>filler</div>
-          <div class="tg-form">
-            <div id="tg-step1">
-              <div class="tg-kicker">Masuk · Kode Sekali Pakai</div>
-              <h1 id="tg-judul">Masuk ke PKP Filler</h1>
-              <p class="tg-sub">Isi Hasil Pengujian di SIAP otomatis dari Excel PKP.</p>
-              <label for="tg-email">Email Dinas BPK</label>
-              <div class="tg-field" id="tg-field">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                <input id="tg-email" type="email" placeholder="nama@bpk.go.id" autocomplete="username">
-                <span class="tg-ok" id="tg-ok" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div class="tg-page">
+        <div class="tg-top">
+          <div class="tg-lockup">
+            <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
+            <span class="sep" aria-hidden="true"></span>
+            <span class="nm">PKP Filler</span>
+          </div>
+          <span class="tg-ver">v1.3.1</span>
+        </div>
+
+        <div class="tg-grid">
+          <section class="tg-hero">
+            <h1 id="tg-judul">Isi Hasil Pengujian SIAP <em>Langsung dari Excel PKP</em></h1>
+            <p>Bookmarklet untuk mengisi kolom Hasil Pengujian di SIAP dari berkas Excel Program Kerja Perseorangan (PKP). Berlaku untuk pemeriksaan laporan keuangan (LK) dan pemeriksaan kinerja.</p>
+            <ul class="tg-facts">
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Chrome atau Edge di komputer</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Tanpa instalasi</li>
+              <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Berkas tidak diunggah ke server</li>
+            </ul>
+          </section>
+
+          <div class="tg-shot" aria-hidden="true">
+            <div class="win">
+              <div class="win-bar"><i></i><i></i><i></i><span class="win-url">siap.bpk.go.id/pemeriksaan/…/prosedur</span><span class="win-tag">Ilustrasi</span></div>
+              <div class="win-body">
+                <div class="pn-h"><b>SIAP PKP Filler</b><span>v1.3.1</span></div>
+                <div class="pn-lbl">Step 2 · Submit Progress</div>
+                <div class="pn-done">✓ Selesai</div>
+                <div class="pn-prog"><span>12 / 12</span><b>100%</b></div>
+                <div class="pn-bar"></div>
+<div class="pn-log"><span class="i">▶ Kinerja: rekonstruksi kode KKP (Pertanyaan-Kriteria) dari SIAP</span>
+  12/12 kriteria, 12/12 prosedur dapat kode KKP
+<span class="i">▶ Match: 12 submission siap</span>
+<span class="o">[1/12] 1.1.1.3-K4 #1 — OK</span>
+<span class="o">[2/12] 1.1.3.3-K1 #1 — OK</span>
+<span class="o">[3/12] 1.1.1.2-K2 #1 — OK</span></div>
+                <div class="pn-stats"><div class="s1"><b>12</b><span>Berhasil</span></div><div class="s2"><b>0</b><span>Gagal</span></div><div class="s3"><b>0</b><span>Skip Izin</span></div><div class="s4"><b>0</b><span>No-Match</span></div></div>
               </div>
-              <div class="tg-hint" id="tg-hint">Gunakan email domain @bpk.go.id</div>
-              <button class="tg-btn" id="tg-req" type="button"><span id="tg-reqt">Kirim Kode</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-              <button class="tg-lnk tg-hide" id="tg-toMaster" type="button">Masuk dengan Kata Kunci Admin</button>
-            </div>
-            <div id="tg-step2" class="tg-hide">
-              <div class="tg-kicker">Kode 6 Digit</div>
-              <h1>Periksa Email Anda</h1>
-              <p class="tg-sub">Kode dikirim ke <b id="tg-emShow" style="color:#15171B"></b>. Pengiriman bisa memakan waktu hingga 30 detik.</p>
-              <label for="tg-otp">Kode 6 Digit</label>
-              <div class="tg-field" id="tg-field2">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <input id="tg-otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
-              </div>
-              <button class="tg-btn" id="tg-ver" type="button"><span id="tg-vert">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-              <button class="tg-lnk" id="tg-back" type="button">Ganti Email</button>
-            </div>
-            <div id="tg-step3" class="tg-hide">
-              <div class="tg-kicker">Kata Kunci Admin</div>
-              <h1>Masuk Cepat</h1>
-              <p class="tg-sub">Khusus admin — langsung masuk tanpa kode email.</p>
-              <label for="tg-mkey">Kata Kunci</label>
-              <div class="tg-field" id="tg-field3">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <input id="tg-mkey" type="password" placeholder="••••••••" autocomplete="current-password">
-              </div>
-              <button class="tg-btn" id="tg-mgo" type="button"><span id="tg-mgot">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-              <button class="tg-lnk" id="tg-mback" type="button">Masuk dengan Email dan Kode</button>
-            </div>
-            <div class="tg-msg" id="tg-msg" role="status" aria-live="polite"></div>
-            <div class="tg-warn" id="tg-warn">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C77C11" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-              <p><b>Khusus Pemeriksa BPK.</b> Wajib memakai <b>email dinas @bpk.go.id</b> — email selain domain resmi otomatis ditolak. Akunnya sama dengan Tempe.</p>
             </div>
           </div>
+
+          <section class="tg-sec tg-how">
+            <h2>Cara Kerja</h2>
+            <div class="tg-steps">
+              <div><span class="n">01</span><b>Pasang Bookmarklet</b><p>Seret tombol SIAP PKP Filler ke bookmark bar. Cukup sekali.</p></div>
+              <div><span class="n">02</span><b>Siapkan Excel PKP</b><p>Isi kolom Hasil pada berkas Excel PKP perseorangan, lalu simpan.</p></div>
+              <div><span class="n">03</span><b>Jalankan di SIAP</b><p>Buka halaman prosedur, klik bookmarklet, lalu mulai proses.</p></div>
+            </div>
+          </section>
+
+          <section class="tg-sec tg-feats">
+            <h2>Fitur Utama</h2>
+            <ul class="tg-list">
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div><b>PKP LK dan Kinerja</b><span>Prosedur dicocokkan berdasarkan kode prosedur, atau No. KKP dan nomor langkah.</span></div></li>
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><div><b>Tidak Menebak</b><span>Baris yang pasangannya tidak dapat dipastikan dilewati, tidak dikirim ke prosedur lain.</span></div></li>
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h11M4 15h7"/><path d="m16 13 2.5 2.5L23 11"/></svg></span><div><b>Dry-run Sebelum Mengisi</b><span>Simulasi untuk melihat data yang akan dikirim tanpa mengubah apa pun di SIAP.</span></div></li>
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Isian Tervalidasi Aman</b><span>Prosedur yang sudah disetujui Ketua Tim atau Ketua Subtim dilewati secara bawaan.</span></div></li>
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="m16 11 2 2 4-4"/></svg></span><div><b>Hanya Prosedur PIC</b><span>Hanya prosedur dengan NIP pengisi sebagai PIC yang diproses.</span></div></li>
+              <li><span class="fi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><div><b>Data Tetap di Browser</b><span>Berkas Excel dibaca di browser dan dikirim langsung ke SIAP, tanpa melalui server lain.</span></div></li>
+            </ul>
+          </section>
+
+          <p class="tg-foot">SIAP PKP Filler oleh Bashid Effendi. Alat bantu pribadi, bukan aplikasi resmi BPK.</p>
+
+          <aside class="tg-card">
+            <div class="tg-form">
+              <div id="tg-step1">
+                <div class="tg-kicker">Kode Sekali Pakai</div>
+                <h2>Masuk dengan Email Dinas</h2>
+                <p class="tg-sub">Kode akan dikirim ke email @bpk.go.id Anda.</p>
+                <label for="tg-email">Email Dinas BPK</label>
+                <div class="tg-field" id="tg-field">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                  <input id="tg-email" type="email" placeholder="nama@bpk.go.id" autocomplete="username">
+                  <span class="tg-ok" id="tg-ok" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                </div>
+                <div class="tg-hint" id="tg-hint">Gunakan email dengan domain @bpk.go.id.</div>
+                <button class="tg-btn" id="tg-req" type="button"><span id="tg-reqt">Kirim Kode</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                <button class="tg-lnk tg-hide" id="tg-toMaster" type="button">Masuk dengan Kata Kunci Admin</button>
+              </div>
+              <div id="tg-step2" class="tg-hide">
+                <div class="tg-kicker">Kode 6 Digit</div>
+                <h2>Periksa Email Anda</h2>
+                <p class="tg-sub">Kode dikirim ke <b id="tg-emShow" style="color:var(--ink)"></b>. Pengiriman dapat memakan waktu hingga 30 detik.</p>
+                <label for="tg-otp">Kode 6 Digit</label>
+                <div class="tg-field" id="tg-field2">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input id="tg-otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
+                </div>
+                <button class="tg-btn" id="tg-ver" type="button"><span id="tg-vert">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                <button class="tg-lnk" id="tg-back" type="button">Ganti Email</button>
+              </div>
+              <div id="tg-step3" class="tg-hide">
+                <div class="tg-kicker">Kata Kunci Admin</div>
+                <h2>Masuk Cepat</h2>
+                <p class="tg-sub">Khusus admin, masuk tanpa kode email.</p>
+                <label for="tg-mkey">Kata Kunci</label>
+                <div class="tg-field" id="tg-field3">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <input id="tg-mkey" type="password" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <button class="tg-btn" id="tg-mgo" type="button"><span id="tg-mgot">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                <button class="tg-lnk" id="tg-mback" type="button">Masuk dengan Email dan Kode</button>
+              </div>
+              <div class="tg-msg" id="tg-msg" role="status" aria-live="polite"></div>
+              <div class="tg-warn" id="tg-warn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C77C11" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                <p><b>Khusus pemeriksa BPK.</b> Hanya email dinas @bpk.go.id yang terdaftar di direktori pegawai yang dapat masuk. Akun sama dengan Tempe.</p>
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
@@ -227,173 +485,198 @@
     })();
     </script>
 
-    <header class="bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50">
-        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-            <a href="index.html" class="text-gray-400 hover:text-gray-600 mr-1">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    <div class="wrap">
+        <div class="top">
+            <a class="back" href="index.html">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                Portal
             </a>
-            <img src="static/bpk-logo.png" alt="BPK" class="w-10 h-10 object-contain">
-            <div>
-                <h1 class="text-lg font-bold gradient-text">SIAP PKP Filler</h1>
-                <p class="text-xs text-gray-400">Auto-fill Hasil Pengujian di SIAP BPK · Bookmarklet edition</p>
+            <span class="ver">v1.3.1</span>
+        </div>
+
+        <!-- Hero + pemasangan -->
+        <div class="panel hero">
+            <div class="lockup">
+                <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
+                <span class="sep" aria-hidden="true"></span>
+                <span class="name">PKP Filler</span>
+            </div>
+            <h1>Isi Hasil Pengujian SIAP Langsung dari Excel PKP</h1>
+            <p class="lead">Bookmarklet untuk mengisi kolom Hasil Pengujian di SIAP dari berkas Excel Program Kerja Perseorangan (PKP). Berlaku untuk pemeriksaan laporan keuangan (LK) dan pemeriksaan kinerja.</p>
+            <ul class="facts">
+                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Berjalan di browser, tanpa instalasi</li>
+                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Berkas Excel tidak diunggah ke server</li>
+                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Untuk Chrome atau Edge di komputer</li>
+            </ul>
+            <div class="install">
+                <div>
+                    <h2>Pasang Bookmarklet</h2>
+                    <p>Seret tombol di samping ke bookmark bar browser. Tombol ini tidak berfungsi jika diklik di halaman ini.</p>
+                </div>
+                <a id="bookmarklet" class="bm" href="javascript:(function(){var s=document.createElement('script');s.src='https://masbash.id/static/siap-pkp-filler/app.js?'+Date.now();document.head.appendChild(s);})();" onclick="event.preventDefault();alert('Tombol ini perlu diseret ke bookmark bar, bukan diklik. Setelah terpasang, jalankan dari bookmark bar saat membuka SIAP.');return false;" title="Seret ke bookmark bar">
+                    <svg class="grip" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                    SIAP PKP Filler
+                </a>
+                <div class="bar" aria-hidden="true">
+                    <span class="dots"><i></i><i></i><i></i></span>
+                    <span class="bk">Email Dinas</span><span class="bk">SIAP BPK</span><span class="slot">SIAP PKP Filler</span>
+                    <span class="note">Tampilkan bookmark bar: <span class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span></span>
+                </div>
             </div>
         </div>
-    </header>
 
-    <main class="max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <!-- Hero -->
-        <section class="text-center py-2">
-            <h2 class="text-3xl font-extrabold text-gray-900 mb-1">SIAP PKP Filler</h2>
-            <p class="text-base text-gray-500">by <span class="font-bold gradient-text">Bashid Effendi</span></p>
-            <p class="text-sm text-gray-400 mt-2 max-w-lg mx-auto">Isi kolom Hasil Pengujian di SIAP BPK secara otomatis dari Excel. <strong>Browser-only</strong> — tidak install Python, tidak upload file ke server, semua jalan di browser kamu.</p>
+        <div class="sec-h">
+            <h2>Cara Pakai</h2>
+            <span>Pemasangan cukup sekali. Langkah 2 dan 3 diulang untuk setiap pemeriksaan.</span>
+        </div>
+
+        <!-- 01 -->
+        <section class="panel">
+            <div class="step-h">
+                <span class="step-n">01</span>
+                <h3>Pasang Bookmarklet<small>Sekali untuk setiap browser</small></h3>
+            </div>
+            <ol class="steps">
+                <li><p>Tampilkan bookmark bar di Chrome atau Edge dengan menekan <span class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span>.</p></li>
+                <li><p>Seret tombol <span class="ui">SIAP PKP Filler</span> di atas ke bookmark bar.</p></li>
+                <li><p>Bookmarklet siap dipakai untuk semua pemeriksaan. Versi terbaru dimuat otomatis setiap kali dijalankan, sehingga tidak perlu dipasang ulang.</p></li>
+            </ol>
         </section>
 
-        <!-- Bookmarklet -->
-        <section class="card p-6 text-center">
-            <div class="w-14 h-14 mx-auto mb-4 bg-primary-100 rounded-2xl flex items-center justify-center">
-                <svg class="w-8 h-8 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        <!-- 02 -->
+        <section class="panel">
+            <div class="step-h">
+                <span class="step-n">02</span>
+                <h3>Siapkan Berkas Excel PKP<small>Satu berkas untuk setiap pemeriksaan</small></h3>
             </div>
-            <p class="text-sm text-gray-600 mb-3"><strong>Drag tombol di bawah ke bookmark bar Chrome</strong> kamu:</p>
-            <a id="bookmarklet" class="bookmarklet-btn" href="javascript:(function(){var s=document.createElement('script');s.src='https://masbash.id/static/siap-pkp-filler/app.js?'+Date.now();document.head.appendChild(s);})();" onclick="event.preventDefault();alert('Jangan di-klik di sini — DRAG ke bookmark bar Chrome, lalu klik dari bookmark bar saat sudah di tab SIAP.');return false;">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-                SIAP PKP Filler
-            </a>
-            <p class="text-xs text-gray-400 mt-3">Setelah tombol di bookmark bar, klik dia saat kamu di tab SIAP halaman Prosedur.</p>
+            <div class="tip">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+                <div><b>Jalan pintas untuk PKP LK.</b> Jalankan bookmarklet di halaman Prosedur SIAP, lalu klik <span class="ui">Buka PKP Saya di SIAP</span>. Halaman berkas PKP akan terbuka. Pada baris nama Anda, klik <span class="ui">Lihat File</span>, kemudian unduh berkas dari penampil ONLYOFFICE.</div>
+            </div>
+            <ol class="steps">
+                <li>
+                    <p><strong>Unduh berkas Excel PKP</strong> atas nama Anda dari SIAP.</p>
+                    <p class="sub-note">Jalur manual untuk PKP LK: <span class="path blk"><span>Perencanaan</span><span>Dokumen Pemeriksaan</span><span>Program Kerja Perseorangan</span><span>Detail</span><span>Lihat File</span><span>Download</span></span></p>
+                    <p class="sub-note">Untuk PKP Kinerja, gunakan berkas Excel PKP perseorangan dengan susunan kolom seperti tabel di bawah.</p>
+                </li>
+                <li>
+                    <p><strong>Isi kolom G dengan hasil pengujian</strong>, satu sel untuk setiap prosedur atau langkah. Tambahkan kolom tersebut jika belum ada.</p>
+                    <p class="sub-note">Hasil dapat diketik langsung atau disusun dengan bantuan AI, misalnya Claude for Excel atau Claude Code, berdasarkan dokumen rujukan seperti Catatan atas Laporan Keuangan (CaLK), Standar Akuntansi Pemerintahan (SAP), LHP Buku I, dan Buku II (temuan dan lampiran). Ganti baris di dalam sel (<span class="keys"><kbd>Alt</kbd> + <kbd>Enter</kbd></span>) menjadi paragraf baru di SIAP.</p>
+                </li>
+                <li><p><strong>Simpan</strong> berkas.</p></li>
+            </ol>
+            <table class="fmt">
+                <thead><tr><th>Jenis PKP</th><th>Nomor</th><th>No. KKP</th><th>Hasil</th></tr></thead>
+                <tbody>
+                    <tr><td>LK</td><td><span class="col">A</span>Kode prosedur, berawalan B.</td><td class="dim">Tidak dipakai</td><td><span class="col">G</span></td></tr>
+                    <tr><td>Kinerja</td><td><span class="col">A</span>Nomor langkah <span class="kin-kkp">· <span class="col">E</span>No. KKP</span></td><td><span class="col">E</span>Contoh: B.1.1.1.3-K2</td><td><span class="col">G</span></td></tr>
+                </tbody>
+            </table>
+            <p class="sub-note">Judul kolom berada di baris 16 dan data dimulai dari baris 19. Jika susunan berkas berbeda, sesuaikan melalui <span class="ui">Pengaturan Lanjutan</span> di panel SIAP PKP Filler.</p>
         </section>
 
-        <!-- Cara Pakai -->
-        <section class="card p-6">
-            <h3 class="font-bold text-gray-800 mb-4">Cara Pakai</h3>
-
-            <!-- Step A: Setup Bookmarklet -->
-            <h4 class="font-bold text-primary-600 mb-3 text-sm uppercase tracking-wider">A. Setup Bookmarklet (Sekali Saja)</h4>
-            <div class="space-y-3 text-sm text-gray-600 mb-6">
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">1</span>
-                    <p>Pastikan <strong>bookmark bar Chrome</strong> kamu terlihat. Kalau belum, tekan <code class="bg-gray-100 px-1.5 rounded">Ctrl+Shift+B</code>.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span>
-                    <p><strong>Drag tombol "SIAP PKP Filler"</strong> di atas ke bookmark bar. Tahan klik mouse, geser ke atas, lepas di area bookmark bar.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span>
-                    <p>Done! Bookmarklet siap dipake. Cukup setup sekali, bisa dipake berkali-kali untuk pemeriksaan berbeda.</p>
-                </div>
+        <!-- 03 -->
+        <section class="panel">
+            <div class="step-h">
+                <span class="step-n">03</span>
+                <h3>Jalankan di SIAP<small>Setiap kali mengisi hasil pengujian</small></h3>
             </div>
-
-            <!-- Step B: Siapkan Excel -->
-            <h4 class="font-bold text-amber-600 mb-3 text-sm uppercase tracking-wider">B. Siapkan File Excel PKP</h4>
-            <div class="p-3 mb-4 bg-primary-50 border border-primary-100 rounded-xl">
-                <p class="text-xs text-primary-700"><strong>💡 Cara cepat (v1.2):</strong> Saat overlay tool terbuka di halaman Prosedur, klik <strong>"📂 Buka PKP Saya di SIAP"</strong> — langsung loncat ke halaman file PKP kamu di Perencanaan (nggak usah klik Perencanaan → Dokumen → cari baris). Di sana, pada baris namamu, klik <strong>"Lihat File"</strong> → download dari viewer ONLYOFFICE-nya, lalu lanjut ke langkah 2 buat isi kolom Hasil.</p>
-            </div>
-            <div class="space-y-3 text-sm text-gray-600 mb-6">
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">1</span>
-                    <p><strong>Download file Excel PKP</strong> dari SIAP: <strong>Perencanaan</strong> &rarr; <strong>Dokumen Pemeriksaan</strong> &rarr; <strong>Program Kerja Perseorangan</strong> &rarr; klik <strong>Detail</strong> &rarr; pilih dokumen atas namamu &rarr; <strong>Lihat File</strong> &rarr; <strong>Download</strong>.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span>
-                    <p><strong>Tambahkan kolom "Hasil Pemeriksaan"</strong> di kolom G. Bisa pakai <strong>Claude for Excel</strong>, <strong>Claude Code</strong>, atau LLM lain untuk bantu generate narasi berdasarkan dokumen referensi: <strong>CALK, SAP, Buku I (LHP), Buku II (temuan & lampiran)</strong>, atau dokumen pendukung lain. Bisa juga isi manual sesuai hasil pengujian.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span>
-                    <p><strong>Save</strong> file Excel-nya.</p>
-                </div>
-            </div>
-
-            <!-- Step C: Jalankan -->
-            <h4 class="font-bold text-green-600 mb-3 text-sm uppercase tracking-wider">C. Jalankan Tool</h4>
-            <div class="space-y-3 text-sm text-gray-600">
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">1</span>
-                    <p>Login ke <strong>SIAP BPK</strong> di Chrome (siap.bpk.go.id) — pastikan VPN BPK aktif.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">2</span>
-                    <p>Buka pemeriksaan &rarr; sub-pemeriksaan yang dituju &rarr; <strong>Pelaksanaan</strong> &rarr; <strong>Prosedur</strong>. Pastikan filter prosedur kosong.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">3</span>
-                    <p><strong>Klik bookmarklet "SIAP PKP Filler"</strong> di bookmark bar kamu. Overlay akan muncul di atas halaman SIAP.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">4</span>
-                    <p>Upload <strong>file Excel</strong>, pilih <strong>sheet</strong>, isi <strong>NIP</strong> + <strong>Nama</strong>. Optional: centang <em>Dry-run</em> untuk simulasi tanpa submit.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">5</span>
-                    <p>Klik <strong>Mulai Proses</strong>. Tab akan sebentar switch ke "Akun" lalu balik ke "Prosedur" (itu normal — buat capture token). Lalu progress submit jalan.</p>
-                </div>
-                <div class="flex gap-3 items-start">
-                    <span class="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">6</span>
-                    <p>Tunggu sampai selesai. Summary tampil di akhir: Berhasil / Gagal / Bukan PIC / No-Match.</p>
-                </div>
-            </div>
+            <ol class="steps">
+                <li><p>Masuk ke SIAP (<span class="mono">siap.bpk.go.id</span>) melalui Chrome atau Edge. Pastikan VPN BPK aktif.</p></li>
+                <li><p>Buka sub-pemeriksaan yang dituju, lalu masuk ke <span class="path"><span>Pelaksanaan</span><span>Prosedur</span></span> untuk PKP LK atau <span class="path"><span>Pelaksanaan</span><span>Kriteria &amp; Prosedur</span></span> untuk PKP Kinerja. Pastikan filter prosedur kosong.</p></li>
+                <li><p>Klik <span class="ui">SIAP PKP Filler</span> di bookmark bar. Panel SIAP PKP Filler akan muncul di atas halaman SIAP.</p></li>
+                <li>
+                    <p>Pilih berkas Excel dan sheet, lalu isi NIP dan nama. Jenis PKP terpilih otomatis sesuai pemeriksaan; periksa kembali sebelum melanjutkan.</p>
+                    <ul class="opts">
+                        <li><span class="ui">Skip prosedur yang sudah divalidasi</span><span>Aktif secara bawaan. Biarkan aktif agar isian yang telah disetujui Ketua Tim atau Ketua Subtim tidak berubah.</span></li>
+                        <li><span class="ui">Skip prosedur yang sudah terisi</span><span>Aktifkan jika isian yang sudah ada tidak boleh ditimpa, misalnya saat menjalankan ulang.</span></li>
+                        <li><span class="ui">Dry-run</span><span>Simulasi. Menampilkan data yang akan dikirim tanpa mengubah apa pun di SIAP.</span></li>
+                    </ul>
+                </li>
+                <li><p>Klik <span class="ui">Mulai Proses</span>. Tab SIAP akan berpindah sebentar ke Akun (PKP LK) atau Dokumen Pemeriksaan (PKP Kinerja), lalu kembali. Perpindahan ini diperlukan untuk mengambil sesi login SIAP yang sedang aktif.</p></li>
+                <li>
+                    <p>Tunggu hingga proses selesai. Ringkasan akhir menampilkan jumlah <span class="ui">Berhasil</span>, <span class="ui">Gagal</span>, <span class="ui">Skip Izin</span>, dan <span class="ui">No-Match</span>.</p>
+                    <p class="sub-note">No-Match adalah baris yang pasangannya di SIAP tidak dapat dipastikan. Baris tersebut sengaja dilewati agar hasil tidak masuk ke prosedur yang salah.</p>
+                </li>
+            </ol>
         </section>
 
-        <!-- Catatan Keamanan -->
-        <section class="card p-6">
-            <h3 class="font-bold text-gray-800 mb-3">Keamanan &amp; Privasi</h3>
-            <div class="space-y-2 text-sm text-gray-600">
-                <div class="p-3 bg-green-50 border border-green-100 rounded-xl">
-                    <p class="text-xs text-green-700"><strong>✓ Semua data tetap di browser kamu.</strong> Token autentikasi, file Excel, dan hasil pengujian tidak pernah dikirim ke server masbash.id. Browser kamu hanya download file <code>app.js</code>, lalu semua processing terjadi di tab SIAP-mu sendiri.</p>
+        <div class="sec-h">
+            <h2>Keamanan dan Privasi</h2>
+        </div>
+        <section class="panel">
+            <div class="grid2">
+                <div class="item">
+                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Data Tetap di Browser</h4>
+                    <p>Token login SIAP, berkas Excel, dan hasil pengujian tidak dikirim ke masbash.id. Browser hanya mengunduh skrip <code>app.js</code>; seluruh proses berjalan di tab SIAP.</p>
                 </div>
-                <div class="p-3 bg-green-50 border border-green-100 rounded-xl">
-                    <p class="text-xs text-green-700"><strong>✓ Submit langsung ke SIAP.</strong> Tool call API SIAP dari tab SIAP-mu (same-origin) pakai token yang lagi aktif. Sama persis seperti kamu submit manual via UI SIAP — tinggal otomatis.</p>
+                <div class="item">
+                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Dikirim Langsung ke SIAP</h4>
+                    <p>Data dikirim dari tab SIAP menggunakan sesi login yang sedang aktif, sama seperti pengisian manual melalui tampilan SIAP.</p>
                 </div>
-                <div class="p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                    <p class="text-xs text-amber-700"><strong>Hasil belum divalidasi otomatis.</strong> Tool ini hanya mengisi kolom Hasil Pengujian. Kamu masih bisa edit, lengkapi narasi, atau upload file pendukung di SIAP sebelum finalisasi.</p>
+                <div class="item">
+                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Terbatas pada Prosedur PIC</h4>
+                    <p>Hanya prosedur dengan NIP yang diisi sebagai PIC yang diproses, sehingga isian anggota tim lain tidak tersentuh.</p>
                 </div>
-                <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                    <p class="text-xs text-blue-700"><strong>Pre-filter PIC.</strong> Tool otomatis filter prosedur ke yang kamu jadi PIC saja, biar nggak ada error "User bukan PIC".</p>
+                <div class="item">
+                    <h4><span class="ic w"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 17h.01"/></svg></span>Hasil Tetap Perlu Diperiksa</h4>
+                    <p>SIAP PKP Filler hanya mengisi kolom Hasil Pengujian. Narasi, dokumen pendukung, dan pemeriksaan akhir tetap dilakukan di SIAP sebelum diajukan.</p>
                 </div>
             </div>
         </section>
 
-        <!-- FAQ -->
-        <section class="card p-6">
-            <h3 class="font-bold text-gray-800 mb-3">Pertanyaan Umum</h3>
-            <div class="space-y-3 text-sm">
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Drag bookmarklet tidak bisa, browser blokir?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Chrome kadang blokir drag JavaScript URL pertama kali. Klik kanan tombol &rarr; <strong>Bookmark this link</strong>. Atau tampilkan bookmark bar (Ctrl+Shift+B) dulu, baru drag.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Error "Bookmarklet ini cuma jalan di tab SIAP"?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Bookmarklet harus di-klik dari dalam tab siap.bpk.go.id. Jangan klik dari tab masbash.id atau tab lain.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">"Token tidak ter-capture dalam 10 detik"?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Halaman SIAP belum sempat kirim API request. Refresh halaman SIAP dulu (F5), tunggu sampai data prosedur load penuh, lalu klik bookmarklet lagi.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Error 500 "Server error"?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Token kemungkinan expired. Logout/login ulang ke SIAP, refresh halaman Prosedur, lalu klik bookmarklet lagi. Token JWT SIAP valid ~1 jam.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Kenapa tab switch ke "Akun" lalu balik ke "Prosedur"?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Itu trick untuk capture token segar dari live page request. SIAP simpan token in-memory (silent renew), bukan di localStorage. Switching tab memaksa page kirim API call yang kita intercept untuk capture token-nya. Setelah token dapat, tab balik normal.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">PKP Kinerja bisa?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Bisa (v1.3). Di exam Kinerja, <strong>Jenis PKP</strong> otomatis terpilih "Kinerja". Tool mencocokkan kolom <strong>KKP No.</strong> (kolom E, mis. B.1.1.1.3-K2) + nomor langkah (kolom A) ke prosedur SIAP. Yang tidak bisa dipastikan di-skip, bukan ditebak. Hasil di level kriteria tetap diisi manual. Jalankan <em>Dry-run</em> dulu.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Apakah bisa dipakai auditor lain?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Bisa banget. Setiap auditor punya bookmarklet sendiri di bookmark bar masing-masing, isi NIP + Nama-nya sendiri saat run.</p>
-                </details>
-                <details class="group">
-                    <summary class="cursor-pointer font-semibold text-gray-700 hover:text-primary-600">Versi lama (installer Python) masih ada?</summary>
-                    <p class="mt-2 text-gray-500 pl-4">Sourcenya di <a href="https://github.com/bashideffendi/bashid-tools-portal" class="text-primary-600 underline" target="_blank">repo GitHub</a>. Tapi versi browser-only ini lebih direkomendasikan: nggak perlu install Python, nggak perlu VPN setup di laptop, lebih aman.</p>
-                </details>
-            </div>
+        <div class="sec-h">
+            <h2>Pertanyaan Umum</h2>
+        </div>
+        <section class="panel faq">
+            <details>
+                <summary>Bagaimana jika tombol tidak dapat diseret ke bookmark bar?</summary>
+                <div class="ans">
+                    <p>Tampilkan bookmark bar terlebih dahulu dengan <span class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span>, lalu seret kembali.</p>
+                    <p>Cara lain: klik kanan tombol dan pilih <strong>Salin alamat link</strong>. Setelah itu, klik kanan bookmark bar, pilih <strong>Tambahkan halaman</strong>, beri nama SIAP PKP Filler, lalu tempel alamat tersebut pada kolom URL.</p>
+                </div>
+            </details>
+            <details>
+                <summary>Apa arti pesan “cuma jalan di tab SIAP BPK”?</summary>
+                <div class="ans"><p>Bookmarklet dijalankan dari tab selain SIAP. Buka tab <span class="mono">siap.bpk.go.id</span> terlebih dahulu, lalu klik bookmarklet dari tab tersebut.</p></div>
+            </details>
+            <details>
+                <summary>Apa arti pesan “Token nggak ter-capture dalam 10s”?</summary>
+                <div class="ans"><p>Halaman SIAP belum selesai memuat data. Muat ulang halaman SIAP (<kbd>F5</kbd>), tunggu hingga daftar prosedur tampil lengkap, lalu jalankan bookmarklet kembali.</p></div>
+            </details>
+            <details>
+                <summary>Bagaimana jika muncul galat 401 atau 500?</summary>
+                <div class="ans"><p>Sesi login SIAP kemungkinan telah berakhir. Keluar dan masuk kembali ke SIAP, muat ulang halaman Prosedur, lalu jalankan ulang.</p></div>
+            </details>
+            <details>
+                <summary>Mengapa tab SIAP berpindah sendiri saat proses dimulai?</summary>
+                <div class="ans"><p>SIAP menyimpan token login di memori halaman, bukan di penyimpanan browser. Perpindahan ke tab Akun atau Dokumen Pemeriksaan membuat SIAP mengirim permintaan yang membawa token tersebut. Setelah token diperoleh, tab kembali ke halaman prosedur.</p></div>
+            </details>
+            <details>
+                <summary>Apakah PKP Kinerja didukung?</summary>
+                <div class="ans">
+                    <p>Ya, sejak versi 1.3. Pada pemeriksaan kinerja, Jenis PKP terpilih otomatis sebagai Kinerja. Bookmarklet mencocokkan No. KKP (Kertas Kerja Pemeriksaan) di kolom E, misalnya B.1.1.1.3-K2, dan nomor langkah di kolom A dengan prosedur di SIAP. Pasangan yang tidak dapat dipastikan akan dilewati.</p>
+                    <p>Hasil pada level kriteria masih perlu diisi manual. Untuk pemakaian pertama, jalankan Dry-run terlebih dahulu.</p>
+                </div>
+            </details>
+            <details>
+                <summary>Mengapa ada langkah yang dilewati dengan keterangan “Kode KKP web gagal direkonstruksi”?</summary>
+                <div class="ans"><p>SIAP terlambat merespons saat kode kriteria diambil. Sejak versi 1.3.1, bookmarklet mencoba ulang hingga dua kali. Jika masih ada yang tersisa, jalankan kembali beberapa saat kemudian dengan opsi <span class="ui">Skip prosedur yang sudah terisi</span> aktif agar hasil yang sudah masuk tidak dikirim ulang.</p></div>
+            </details>
+            <details>
+                <summary>Apakah bookmarklet ini dapat dipakai pemeriksa lain?</summary>
+                <div class="ans"><p>Dapat. Setiap pemeriksa masuk ke halaman ini dengan email dinas @bpk.go.id, memasang bookmarklet di browser masing-masing, dan mengisi NIP serta nama sendiri saat menjalankannya.</p></div>
+            </details>
+            <details>
+                <summary>Apakah versi installer Python masih tersedia?</summary>
+                <div class="ans"><p>Versi tersebut tidak lagi dikembangkan. Gunakan versi bookmarklet ini, yang tidak memerlukan instalasi Python.</p></div>
+            </details>
         </section>
-    </main>
 
-    <footer class="text-center py-6">
-        <p class="text-sm text-gray-400"><a href="index.html" class="text-primary-600 hover:underline">&larr; Kembali ke Portal</a></p>
-        <p class="text-xs text-gray-300 mt-1">SIAP PKP Filler by Bashid Effendi &mdash; BPK RI</p>
-    </footer>
+        <footer>
+            <span>SIAP PKP Filler oleh Bashid Effendi. <span class="disc">Alat bantu pribadi, bukan aplikasi resmi BPK.</span></span>
+            <a href="index.html">Kembali ke Portal</a>
+        </footer>
+    </div>
 </body>
 </html>
