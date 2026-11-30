@@ -15,151 +15,135 @@
             --brand: #3C4CDC; --brand-d: #2F3CB8; --brand-soft: #EEF0FE; --accent: #FC7454;
             --ok: #1F7A55; --ok-soft: #E9F6F0;
             --warn-bg: #FEF6E8; --warn-line: #F3D19A; --warn-ink: #8A6218; --warn-strong: #5A430F;
-            --radius: 18px;
         }
         * { box-sizing: border-box; }
         html, body { margin: 0; }
-        body { background: var(--bg); color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+        body { background: radial-gradient(900px 480px at 50% -8%, rgba(60,76,220,.12), transparent 65%), var(--bg); color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.7; -webkit-font-smoothing: antialiased; min-height: 100vh; }
         a { color: var(--brand); }
-        .mono { font-size: .92em; color: var(--ink); }
         code, kbd, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-        .wrap { max-width: 780px; margin: 0 auto; padding: 0 20px; }
+        .mono { font-size: .92em; color: var(--ink); }
+        strong { color: var(--ink); font-weight: 600; }
+        .wrap { max-width: 800px; margin: 0 auto; padding: 0 24px; }
 
         /* Bilah atas */
-        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 0 18px; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 4px 18px; }
         .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
         .back:hover { color: var(--ink); }
-        .ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.6); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
-        .acct { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .who { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
-        .out { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; transition: border-color .15s, color .15s; }
+        .acct { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .who { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+        .out { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; transition: border-color .15s, color .15s; }
         .out:hover { border-color: var(--brand); color: var(--brand); }
         .out:disabled { opacity: .6; cursor: default; }
 
-        /* Kartu */
-        .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 12px 32px -24px rgba(60,76,220,.35); }
-        section.panel { padding: 30px 32px; margin-bottom: 18px; }
-
-        /* Hero */
-        .hero { padding: 34px 32px 0; margin-bottom: 18px; overflow: hidden; }
-        .lockup { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
-        .lockup img { height: 40px; width: auto; display: block; }
-        .lockup .sep { width: 1px; height: 28px; background: var(--line); }
-        .lockup .name { font-weight: 800; font-size: 19px; letter-spacing: -.02em; color: var(--ink); line-height: 1.1; }
-        .lockup .name b { color: var(--accent); }
-        h1 { text-wrap: balance; margin: 0 0 12px; font-size: 34px; line-height: 1.15; letter-spacing: -.028em; font-weight: 700; color: var(--ink); }
-        .lead { text-wrap: pretty; margin: 0 0 20px; font-size: 16px; line-height: 1.65; color: var(--muted); max-width: 600px; }
-        .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 28px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
-        .facts li { display: inline-flex; align-items: center; gap: 7px; }
-        .facts svg { color: var(--brand); flex: none; }
-        .install { margin: 0 -32px; padding: 26px 32px 30px; background: linear-gradient(#F7F8FF, #F3F4FE); border-top: 1px solid var(--line-2); display: grid; grid-template-columns: 1fr auto; gap: 18px 28px; align-items: center; }
-        .install h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
-        .install p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
-        .bm { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px 14px 18px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; letter-spacing: -.005em; text-decoration: none; cursor: grab; user-select: none; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 10px 22px -12px rgba(60,76,220,.9); transition: background .15s, transform .15s; white-space: nowrap; }
+        /* Kartu: satu per bagian, latar lavender tetap terlihat di antaranya */
+        .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 24px 56px -44px rgba(40,50,140,.5); }
+        .card.pad { padding: 32px 36px; }
+        .head { padding: 32px 36px 30px; }
+        .lockup { display: flex; align-items: center; gap: 16px; }
+        .lockup img { height: 42px; width: auto; display: block; }
+        .lockup .sep { width: 1px; height: 30px; background: var(--line); }
+        .lockup .name { font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: var(--ink); line-height: 1.1; white-space: nowrap; }
+        .lockup .ver { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--faint); }
+        .install { margin-top: 30px; display: grid; grid-template-columns: 1fr auto; gap: 16px 28px; align-items: center; }
+        .install p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); max-width: 470px; }
+        .install p b { color: var(--ink); font-weight: 600; }
+        .bm { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px 13px 18px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700; font-size: 15px; text-decoration: none; cursor: grab; user-select: none; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 12px 24px -14px rgba(60,76,220,.95); transition: background .15s, transform .15s; white-space: nowrap; }
         .bm:hover { background: var(--brand-d); transform: translateY(-1px); }
         .bm:active { cursor: grabbing; }
         .bm .grip { opacity: .7; }
-        .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--faint); overflow: hidden; }
+        .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #F8F9FE; border: 1px solid var(--line-2); border-radius: 10px; font-size: 12px; color: var(--faint); overflow: hidden; }
         .bar .dots { display: inline-flex; gap: 5px; margin-right: 4px; }
-        .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #E3E5F3; display: block; }
-        .bar .bk { padding: 3px 9px; border-radius: 6px; background: #F4F5FA; white-space: nowrap; }
+        .bar .dots i { width: 9px; height: 9px; border-radius: 50%; background: #E1E3F2; display: block; }
+        .bar .bk { padding: 3px 9px; border-radius: 6px; background: #EFF0F7; white-space: nowrap; }
         .bar .slot { padding: 2px 9px; border-radius: 6px; border: 1.5px dashed var(--brand); color: var(--brand); font-weight: 600; background: var(--brand-soft); white-space: nowrap; }
         .bar .note { margin-left: auto; white-space: nowrap; }
 
-        /* Judul bagian */
-        .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 34px 4px 14px; }
-        .sec-h h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+        /* Judul bagian di atas kartu */
+        .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 40px 6px 14px; }
+        .sec-h h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
         .sec-h span { font-size: 13px; color: var(--muted); }
 
         /* Langkah */
-        .step-h { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-        .step-n { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; color: var(--brand); background: var(--brand-soft); border: 1px solid #DDE1FC; border-radius: 9px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
-        .step-h h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.015em; line-height: 1.3; }
-        .step-h small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+        .step + .step { margin-top: 34px; padding-top: 30px; border-top: 1px dashed var(--line); }
+        .step-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+        .step-n { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 600; color: var(--brand); }
+        .step-h h3 { margin: 0; font-size: 16.5px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+        .step-h small { font-size: 13px; color: var(--faint); }
         ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
-        ol.steps > li { counter-increment: s; position: relative; padding: 0 0 16px 40px; }
+        ol.steps > li { counter-increment: s; position: relative; padding: 0 0 12px 30px; }
         ol.steps > li:last-child { padding-bottom: 0; }
-        ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #CDD2F7; color: var(--brand); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; background: #fff; }
-        ol.steps > li::after { content: ""; position: absolute; left: 11.5px; top: 30px; bottom: 6px; width: 1px; background: var(--line-2); }
-        ol.steps > li:last-child::after { display: none; }
+        ol.steps > li::before { content: counter(s) "."; position: absolute; left: 0; top: 0; width: 20px; text-align: right; color: var(--faint); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
         ol.steps p { margin: 0; }
-        ol.steps p + p { margin-top: 6px; }
-        strong { color: var(--ink); font-weight: 600; }
+        ol.steps p + p, ol.steps p + .opts, ol.steps .opts + p { margin-top: 6px; }
         .ui { font-weight: 600; color: var(--ink); white-space: nowrap; }
-        .opts .ui { background: #F2F3FB; border: 1px solid #E4E6F5; border-radius: 6px; padding: 1px 7px; }
         kbd { font-size: 12px; color: var(--ink); background: #fff; border: 1px solid #D5D8EA; border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
-        code { font-size: 13px; color: var(--ink); background: #F2F3FB; border-radius: 5px; padding: 1px 5px; }
-        .path { display: inline; }
-        .path span { font-weight: 600; color: var(--ink); white-space: nowrap; }
-        .path span + span::before { content: "›"; color: var(--faint); font-weight: 500; margin: 0 6px; }
         .keys { white-space: nowrap; }
-        .path span { display: inline-block; }
+        .path span { display: inline-block; font-weight: 600; color: var(--ink); white-space: nowrap; }
+        .path span + span::before { content: "›"; color: var(--faint); font-weight: 500; margin: 0 6px; }
         .path.blk { display: block; margin-top: 2px; }
-        .opts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-        .opts li { display: grid; grid-template-columns: minmax(0, 250px) 1fr; gap: 4px 14px; align-items: start; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: #FBFBFF; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
-        .opts li .ui { justify-self: start; white-space: normal; }
-        .sub-note { margin-top: 8px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
-        .tip { display: flex; gap: 12px; margin: 4px 0 20px; padding: 14px 16px; border-radius: 12px; background: var(--brand-soft); border: 1px solid #DDE1FC; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
-        .tip svg { flex: none; color: var(--brand); margin-top: 2px; }
+        .sub-note { margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+        .tip { margin: 0 0 18px; padding: 12px 16px; border-left: 2px solid var(--brand); background: linear-gradient(90deg, var(--brand-soft), rgba(238,240,254,0)); border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.6; }
         .tip b { color: var(--brand-d); font-weight: 700; }
+        .opts { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line-2); }
+        .opts li { display: grid; grid-template-columns: minmax(0, 240px) 1fr; gap: 2px 18px; padding: 9px 0; border-bottom: 1px solid var(--line-2); font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+        .opts li .ui { white-space: normal; }
 
         /* Tabel format */
-        .fmt { width: 100%; border-collapse: separate; border-spacing: 0; margin: 12px 0 4px; font-size: 13.5px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-        .fmt th, .fmt td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line-2); vertical-align: top; line-height: 1.5; }
-        .fmt th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: #F7F8FE; }
-        .fmt tr:last-child td { border-bottom: 0; }
-        .fmt td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
-        .fmt .col { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--brand); margin-right: 4px; }
+        .fmt { width: 100%; border-collapse: collapse; margin: 16px 0 4px; font-size: 13.5px; }
+        .fmt th, .fmt td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line-2); vertical-align: top; line-height: 1.5; }
+        .fmt th { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); border-bottom-color: var(--line); }
+        .fmt td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+        .fmt .col { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--brand); margin-right: 6px; }
         .fmt .dim { color: var(--faint); }
+        .fmt .kin-kkp { display: none; }
 
         /* Keamanan */
-        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        .item { padding: 16px 18px; border: 1px solid var(--line-2); border-radius: 14px; background: #FBFBFF; }
-        .item h4 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 14.5px; font-weight: 700; color: var(--ink); }
-        .item p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
-        .ic { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--ok-soft); color: var(--ok); }
-        .ic.w { background: var(--warn-bg); color: #C77C11; }
+        .points { list-style: none; margin: 0; padding: 0; }
+        .points li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line-2); }
+        .points li:first-child { padding-top: 0; }
+        .points li:last-child { border-bottom: 0; padding-bottom: 0; }
+        .points svg { margin-top: 4px; color: var(--ok); }
+        .points .w svg { color: #C77C11; }
+        .points b { display: block; font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+        .points li > div > span { display: block; font-size: 14px; line-height: 1.6; color: var(--muted); }
 
         /* FAQ */
         .faq details { border-bottom: 1px solid var(--line-2); }
-        .faq details:last-child { border-bottom: 0; }
-        .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 2px; font-weight: 600; font-size: 15px; color: var(--ink); }
+        .faq details:first-of-type summary { padding-top: 0; }
+        .faq details:last-of-type { border-bottom: 0; }
+        .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; font-weight: 600; font-size: 14.5px; color: var(--ink); }
         .faq summary::-webkit-details-marker { display: none; }
         .faq summary:hover { color: var(--brand); }
-        .faq summary::after { content: ""; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
+        .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 1.8px solid var(--faint); border-bottom: 1.8px solid var(--faint); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
         .faq details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-        .faq .ans { padding: 0 2px 16px; font-size: 14.5px; color: var(--ink-2); }
+        .faq .ans { padding: 0 0 14px; font-size: 14px; color: var(--ink-2); }
         .faq .ans p { margin: 0; }
         .faq .ans p + p { margin-top: 6px; }
-        section.faq { padding-top: 12px; padding-bottom: 12px; }
 
         /* Kaki */
-        footer { padding: 26px 4px 44px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+        footer { padding: 22px 4px 44px; font-size: 12.5px; color: var(--faint); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
         footer a { color: var(--muted); font-weight: 600; text-decoration: none; }
         footer a:hover { color: var(--ink); }
-        footer .disc { color: var(--faint); }
 
-        @media (max-width: 640px) {
-            .ver { display: none; }
-            .who { max-width: 170px; font-size: 12px; }
-            body { font-size: 14.5px; }
+        @media (max-width: 760px) {
             .wrap { padding: 0 16px; }
-            .hero { padding: 26px 20px 0; }
-            section.panel { padding: 22px 20px; }
-            .install { margin: 0 -20px; padding: 22px 20px 24px; grid-template-columns: 1fr; }
+            .head { padding: 24px 20px 24px; }
+            .card.pad { padding: 24px 20px; }
+            .sec-h { flex-direction: column; gap: 2px; margin: 32px 4px 12px; }
+            .lockup { gap: 12px; }
+            .lockup img { height: 30px; }
+            .lockup .name { font-size: 16.5px; }
+            .lockup .sep { height: 24px; }
+            .lockup .ver { display: none; }
+            .install { grid-template-columns: 1fr; margin-top: 22px; }
             .bm { justify-content: center; }
             .bar .note { display: none; }
-            h1 { font-size: 27px; }
-            .lead { font-size: 15px; }
-            .lockup img { height: 32px; }
             .opts li { grid-template-columns: 1fr; }
-            .lockup .name { font-size: 17px; }
-            .grid2 { grid-template-columns: 1fr; }
             .fmt th:nth-child(3), .fmt td:nth-child(3) { display: none; }
             .fmt .kin-kkp { display: inline; }
-            .sec-h { flex-direction: column; gap: 2px; }
+            .who { max-width: 170px; font-size: 12px; }
+            body { font-size: 14.5px; }
         }
-        .fmt .kin-kkp { display: none; }
     </style>
 </head>
 <body>
@@ -176,7 +160,7 @@
         #auth-gate .tg-lockup { display: flex; align-items: center; gap: 14px; }
         #auth-gate .tg-lockup img { height: 38px; width: auto; display: block; }
         #auth-gate .tg-lockup .sep { width: 1px; height: 26px; background: #C3C8F0; }
-        #auth-gate .tg-lockup .nm { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: var(--ink); }
+        #auth-gate .tg-lockup .nm { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
         #auth-gate .tg-ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.7); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
         #auth-gate .tg-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 392px; grid-template-areas: "hero card" "shot card" "how card" "feats card" "foot card"; column-gap: 64px; }
         #auth-gate .tg-hero { grid-area: hero; }
@@ -292,7 +276,7 @@
           <div class="tg-lockup">
             <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
             <span class="sep" aria-hidden="true"></span>
-            <span class="nm">PKP Filler</span>
+            <span class="nm">SIAP PKP Filler</span>
           </div>
           <span class="tg-ver">v1.3.1</span>
         </div>
@@ -515,31 +499,21 @@
                 Portal
             </a>
             <div class="acct">
-                <span class="ver">v1.3.1</span>
                 <span class="who" id="tg-akun" hidden></span>
                 <button class="out" id="tg-keluar" type="button" title="Keluar dari halaman ini (sesi Tempe di browser ini ikut berakhir)">Keluar</button>
             </div>
         </div>
 
-        <!-- Hero + pemasangan -->
-        <div class="panel hero">
+        <!-- Kepala: identitas + pemasangan -->
+        <div class="card head">
             <div class="lockup">
                 <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
                 <span class="sep" aria-hidden="true"></span>
-                <span class="name">PKP Filler</span>
+                <span class="name">SIAP PKP Filler</span>
+                <span class="ver">v1.3.1</span>
             </div>
-            <h1>Isi Hasil Pengujian SIAP Langsung dari Excel PKP</h1>
-            <p class="lead">Bookmarklet untuk mengisi kolom Hasil Pengujian di SIAP dari berkas Excel Program Kerja Perseorangan (PKP). Berlaku untuk pemeriksaan laporan keuangan (LK) dan pemeriksaan kinerja.</p>
-            <ul class="facts">
-                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Berjalan di browser, tanpa instalasi</li>
-                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Berkas Excel tidak diunggah ke server</li>
-                <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Untuk Chrome atau Edge di komputer</li>
-            </ul>
             <div class="install">
-                <div>
-                    <h2>Pasang Bookmarklet</h2>
-                    <p>Seret tombol di samping ke bookmark bar browser. Tombol ini tidak berfungsi jika diklik di halaman ini.</p>
-                </div>
+                <p><b>Pasang bookmarklet.</b> Seret tombol di samping ke bookmark bar browser. Tombol ini tidak berfungsi jika diklik di halaman ini.</p>
                 <a id="bookmarklet" class="bm" href="javascript:(function(){var s=document.createElement('script');s.src='https://masbash.id/static/siap-pkp-filler/app.js?'+Date.now();document.head.appendChild(s);})();" onclick="event.preventDefault();alert('Tombol ini perlu diseret ke bookmark bar, bukan diklik. Setelah terpasang, jalankan dari bookmark bar saat membuka SIAP.');return false;" title="Seret ke bookmark bar">
                     <svg class="grip" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
                     SIAP PKP Filler
@@ -556,106 +530,80 @@
             <h2>Cara Pakai</h2>
             <span>Pemasangan cukup sekali. Langkah 2 dan 3 diulang untuk setiap pemeriksaan.</span>
         </div>
+        <div class="card pad">
+            <div class="step">
+                <div class="step-h"><span class="step-n">01</span><h3>Pasang Bookmarklet</h3><small>Sekali untuk setiap browser</small></div>
+                <ol class="steps">
+                    <li><p>Tampilkan bookmark bar di Chrome atau Edge dengan menekan <span class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span>.</p></li>
+                    <li><p>Seret tombol <span class="ui">SIAP PKP Filler</span> di atas ke bookmark bar.</p></li>
+                    <li><p>Bookmarklet siap dipakai untuk semua pemeriksaan. Versi terbaru dimuat otomatis setiap kali dijalankan, sehingga tidak perlu dipasang ulang.</p></li>
+                </ol>
+            </div>
 
-        <!-- 01 -->
-        <section class="panel">
-            <div class="step-h">
-                <span class="step-n">01</span>
-                <h3>Pasang Bookmarklet<small>Sekali untuk setiap browser</small></h3>
+            <div class="step">
+                <div class="step-h"><span class="step-n">02</span><h3>Siapkan Berkas Excel PKP</h3><small>Satu berkas untuk setiap pemeriksaan</small></div>
+                <div class="tip"><b>Jalan pintas untuk PKP LK.</b> Jalankan bookmarklet di halaman Prosedur SIAP, lalu klik <span class="ui">Buka PKP Saya di SIAP</span>. Halaman berkas PKP akan terbuka. Pada baris nama Anda, klik <span class="ui">Lihat File</span>, kemudian unduh berkas dari penampil ONLYOFFICE.</div>
+                <ol class="steps">
+                    <li>
+                        <p><strong>Unduh berkas Excel PKP</strong> atas nama Anda dari SIAP.</p>
+                        <p class="sub-note">Jalur manual untuk PKP LK: <span class="path blk"><span>Perencanaan</span><span>Dokumen Pemeriksaan</span><span>Program Kerja Perseorangan</span><span>Detail</span><span>Lihat File</span><span>Download</span></span></p>
+                        <p class="sub-note">Untuk PKP Kinerja, gunakan berkas Excel PKP perseorangan dengan susunan kolom seperti tabel di bawah.</p>
+                    </li>
+                    <li>
+                        <p><strong>Isi kolom G dengan hasil pengujian</strong>, satu sel untuk setiap prosedur atau langkah. Tambahkan kolom tersebut jika belum ada.</p>
+                        <p class="sub-note">Hasil dapat diketik langsung atau disusun dengan bantuan AI, misalnya Claude for Excel atau Claude Code, berdasarkan dokumen rujukan seperti Catatan atas Laporan Keuangan (CaLK), Standar Akuntansi Pemerintahan (SAP), LHP Buku I, dan Buku II (temuan dan lampiran). Ganti baris di dalam sel (<span class="keys"><kbd>Alt</kbd> + <kbd>Enter</kbd></span>) menjadi paragraf baru di SIAP.</p>
+                    </li>
+                    <li><p><strong>Simpan</strong> berkas.</p></li>
+                </ol>
+                <table class="fmt">
+                    <thead><tr><th>Jenis PKP</th><th>Nomor</th><th>No. KKP</th><th>Hasil</th></tr></thead>
+                    <tbody>
+                        <tr><td>LK</td><td><span class="col">A</span>Kode prosedur, berawalan B.</td><td class="dim">Tidak dipakai</td><td><span class="col">G</span></td></tr>
+                        <tr><td>Kinerja</td><td><span class="col">A</span>Nomor langkah <span class="kin-kkp">· <span class="col">E</span>No. KKP</span></td><td><span class="col">E</span>Contoh: B.1.1.1.3-K2</td><td><span class="col">G</span></td></tr>
+                    </tbody>
+                </table>
+                <p class="sub-note">Judul kolom berada di baris 16 dan data dimulai dari baris 19. Jika susunan berkas berbeda, sesuaikan melalui <span class="ui">Pengaturan Lanjutan</span> di panel SIAP PKP Filler.</p>
             </div>
-            <ol class="steps">
-                <li><p>Tampilkan bookmark bar di Chrome atau Edge dengan menekan <span class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></span>.</p></li>
-                <li><p>Seret tombol <span class="ui">SIAP PKP Filler</span> di atas ke bookmark bar.</p></li>
-                <li><p>Bookmarklet siap dipakai untuk semua pemeriksaan. Versi terbaru dimuat otomatis setiap kali dijalankan, sehingga tidak perlu dipasang ulang.</p></li>
-            </ol>
-        </section>
 
-        <!-- 02 -->
-        <section class="panel">
-            <div class="step-h">
-                <span class="step-n">02</span>
-                <h3>Siapkan Berkas Excel PKP<small>Satu berkas untuk setiap pemeriksaan</small></h3>
+            <div class="step">
+                <div class="step-h"><span class="step-n">03</span><h3>Jalankan di SIAP</h3><small>Setiap kali mengisi hasil pengujian</small></div>
+                <ol class="steps">
+                    <li><p>Masuk ke SIAP (<span class="mono">siap.bpk.go.id</span>) melalui Chrome atau Edge. Pastikan VPN BPK aktif.</p></li>
+                    <li><p>Buka sub-pemeriksaan yang dituju, lalu masuk ke <span class="path"><span>Pelaksanaan</span><span>Prosedur</span></span> untuk PKP LK atau <span class="path"><span>Pelaksanaan</span><span>Kriteria &amp; Prosedur</span></span> untuk PKP Kinerja. Pastikan filter prosedur kosong.</p></li>
+                    <li><p>Klik <span class="ui">SIAP PKP Filler</span> di bookmark bar. Panel SIAP PKP Filler akan muncul di atas halaman SIAP.</p></li>
+                    <li>
+                        <p>Pilih berkas Excel dan sheet, lalu isi NIP dan nama. Jenis PKP terpilih otomatis sesuai pemeriksaan; periksa kembali sebelum melanjutkan.</p>
+                        <ul class="opts">
+                            <li><span class="ui">Skip prosedur yang sudah divalidasi</span><span>Aktif secara bawaan. Biarkan aktif agar isian yang telah disetujui Ketua Tim atau Ketua Subtim tidak berubah.</span></li>
+                            <li><span class="ui">Skip prosedur yang sudah terisi</span><span>Aktifkan jika isian yang sudah ada tidak boleh ditimpa, misalnya saat menjalankan ulang.</span></li>
+                            <li><span class="ui">Dry-run</span><span>Simulasi. Menampilkan data yang akan dikirim tanpa mengubah apa pun di SIAP.</span></li>
+                        </ul>
+                    </li>
+                    <li><p>Klik <span class="ui">Mulai Proses</span>. Tab SIAP akan berpindah sebentar ke Akun (PKP LK) atau Dokumen Pemeriksaan (PKP Kinerja), lalu kembali. Perpindahan ini diperlukan untuk mengambil sesi login SIAP yang sedang aktif.</p></li>
+                    <li>
+                        <p>Tunggu hingga proses selesai. Ringkasan akhir menampilkan jumlah <span class="ui">Berhasil</span>, <span class="ui">Gagal</span>, <span class="ui">Skip Izin</span>, dan <span class="ui">No-Match</span>.</p>
+                        <p class="sub-note">No-Match adalah baris yang pasangannya di SIAP tidak dapat dipastikan. Baris tersebut sengaja dilewati agar hasil tidak masuk ke prosedur yang salah.</p>
+                    </li>
+                </ol>
             </div>
-            <div class="tip">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
-                <div><b>Jalan pintas untuk PKP LK.</b> Jalankan bookmarklet di halaman Prosedur SIAP, lalu klik <span class="ui">Buka PKP Saya di SIAP</span>. Halaman berkas PKP akan terbuka. Pada baris nama Anda, klik <span class="ui">Lihat File</span>, kemudian unduh berkas dari penampil ONLYOFFICE.</div>
-            </div>
-            <ol class="steps">
-                <li>
-                    <p><strong>Unduh berkas Excel PKP</strong> atas nama Anda dari SIAP.</p>
-                    <p class="sub-note">Jalur manual untuk PKP LK: <span class="path blk"><span>Perencanaan</span><span>Dokumen Pemeriksaan</span><span>Program Kerja Perseorangan</span><span>Detail</span><span>Lihat File</span><span>Download</span></span></p>
-                    <p class="sub-note">Untuk PKP Kinerja, gunakan berkas Excel PKP perseorangan dengan susunan kolom seperti tabel di bawah.</p>
-                </li>
-                <li>
-                    <p><strong>Isi kolom G dengan hasil pengujian</strong>, satu sel untuk setiap prosedur atau langkah. Tambahkan kolom tersebut jika belum ada.</p>
-                    <p class="sub-note">Hasil dapat diketik langsung atau disusun dengan bantuan AI, misalnya Claude for Excel atau Claude Code, berdasarkan dokumen rujukan seperti Catatan atas Laporan Keuangan (CaLK), Standar Akuntansi Pemerintahan (SAP), LHP Buku I, dan Buku II (temuan dan lampiran). Ganti baris di dalam sel (<span class="keys"><kbd>Alt</kbd> + <kbd>Enter</kbd></span>) menjadi paragraf baru di SIAP.</p>
-                </li>
-                <li><p><strong>Simpan</strong> berkas.</p></li>
-            </ol>
-            <table class="fmt">
-                <thead><tr><th>Jenis PKP</th><th>Nomor</th><th>No. KKP</th><th>Hasil</th></tr></thead>
-                <tbody>
-                    <tr><td>LK</td><td><span class="col">A</span>Kode prosedur, berawalan B.</td><td class="dim">Tidak dipakai</td><td><span class="col">G</span></td></tr>
-                    <tr><td>Kinerja</td><td><span class="col">A</span>Nomor langkah <span class="kin-kkp">· <span class="col">E</span>No. KKP</span></td><td><span class="col">E</span>Contoh: B.1.1.1.3-K2</td><td><span class="col">G</span></td></tr>
-                </tbody>
-            </table>
-            <p class="sub-note">Judul kolom berada di baris 16 dan data dimulai dari baris 19. Jika susunan berkas berbeda, sesuaikan melalui <span class="ui">Pengaturan Lanjutan</span> di panel SIAP PKP Filler.</p>
-        </section>
-
-        <!-- 03 -->
-        <section class="panel">
-            <div class="step-h">
-                <span class="step-n">03</span>
-                <h3>Jalankan di SIAP<small>Setiap kali mengisi hasil pengujian</small></h3>
-            </div>
-            <ol class="steps">
-                <li><p>Masuk ke SIAP (<span class="mono">siap.bpk.go.id</span>) melalui Chrome atau Edge. Pastikan VPN BPK aktif.</p></li>
-                <li><p>Buka sub-pemeriksaan yang dituju, lalu masuk ke <span class="path"><span>Pelaksanaan</span><span>Prosedur</span></span> untuk PKP LK atau <span class="path"><span>Pelaksanaan</span><span>Kriteria &amp; Prosedur</span></span> untuk PKP Kinerja. Pastikan filter prosedur kosong.</p></li>
-                <li><p>Klik <span class="ui">SIAP PKP Filler</span> di bookmark bar. Panel SIAP PKP Filler akan muncul di atas halaman SIAP.</p></li>
-                <li>
-                    <p>Pilih berkas Excel dan sheet, lalu isi NIP dan nama. Jenis PKP terpilih otomatis sesuai pemeriksaan; periksa kembali sebelum melanjutkan.</p>
-                    <ul class="opts">
-                        <li><span class="ui">Skip prosedur yang sudah divalidasi</span><span>Aktif secara bawaan. Biarkan aktif agar isian yang telah disetujui Ketua Tim atau Ketua Subtim tidak berubah.</span></li>
-                        <li><span class="ui">Skip prosedur yang sudah terisi</span><span>Aktifkan jika isian yang sudah ada tidak boleh ditimpa, misalnya saat menjalankan ulang.</span></li>
-                        <li><span class="ui">Dry-run</span><span>Simulasi. Menampilkan data yang akan dikirim tanpa mengubah apa pun di SIAP.</span></li>
-                    </ul>
-                </li>
-                <li><p>Klik <span class="ui">Mulai Proses</span>. Tab SIAP akan berpindah sebentar ke Akun (PKP LK) atau Dokumen Pemeriksaan (PKP Kinerja), lalu kembali. Perpindahan ini diperlukan untuk mengambil sesi login SIAP yang sedang aktif.</p></li>
-                <li>
-                    <p>Tunggu hingga proses selesai. Ringkasan akhir menampilkan jumlah <span class="ui">Berhasil</span>, <span class="ui">Gagal</span>, <span class="ui">Skip Izin</span>, dan <span class="ui">No-Match</span>.</p>
-                    <p class="sub-note">No-Match adalah baris yang pasangannya di SIAP tidak dapat dipastikan. Baris tersebut sengaja dilewati agar hasil tidak masuk ke prosedur yang salah.</p>
-                </li>
-            </ol>
-        </section>
+        </div>
 
         <div class="sec-h">
             <h2>Keamanan dan Privasi</h2>
         </div>
-        <section class="panel">
-            <div class="grid2">
-                <div class="item">
-                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Data Tetap di Browser</h4>
-                    <p>Token login SIAP, berkas Excel, dan hasil pengujian tidak dikirim ke masbash.id. Browser hanya mengunduh skrip <code>app.js</code>; seluruh proses berjalan di tab SIAP.</p>
-                </div>
-                <div class="item">
-                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Dikirim Langsung ke SIAP</h4>
-                    <p>Data dikirim dari tab SIAP menggunakan sesi login yang sedang aktif, sama seperti pengisian manual melalui tampilan SIAP.</p>
-                </div>
-                <div class="item">
-                    <h4><span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>Terbatas pada Prosedur PIC</h4>
-                    <p>Hanya prosedur dengan NIP yang diisi sebagai PIC yang diproses, sehingga isian anggota tim lain tidak tersentuh.</p>
-                </div>
-                <div class="item">
-                    <h4><span class="ic w"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 17h.01"/></svg></span>Hasil Tetap Perlu Diperiksa</h4>
-                    <p>SIAP PKP Filler hanya mengisi kolom Hasil Pengujian. Narasi, dokumen pendukung, dan pemeriksaan akhir tetap dilakukan di SIAP sebelum diajukan.</p>
-                </div>
-            </div>
-        </section>
+        <div class="card pad">
+            <ul class="points">
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Data Tetap di Browser</b><span>Token login SIAP, berkas Excel, dan hasil pengujian tidak dikirim ke masbash.id. Browser hanya mengunduh skrip <span class="mono">app.js</span>; seluruh proses berjalan di tab SIAP.</span></div></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Dikirim Langsung ke SIAP</b><span>Data dikirim dari tab SIAP menggunakan sesi login yang sedang aktif, sama seperti pengisian manual melalui tampilan SIAP.</span></div></li>
+                <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Terbatas pada Prosedur PIC</b><span>Hanya prosedur dengan NIP yang diisi sebagai PIC yang diproses, sehingga isian anggota tim lain tidak tersentuh.</span></div></li>
+                <li class="w"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg><div><b>Hasil Tetap Perlu Diperiksa</b><span>SIAP PKP Filler hanya mengisi kolom Hasil Pengujian. Narasi, dokumen pendukung, dan pemeriksaan akhir tetap dilakukan di SIAP sebelum diajukan.</span></div></li>
+            </ul>
+        </div>
 
         <div class="sec-h">
             <h2>Pertanyaan Umum</h2>
         </div>
-        <section class="panel faq">
+        <div class="card pad faq">
             <details>
                 <summary>Bagaimana jika tombol tidak dapat diseret ke bookmark bar?</summary>
                 <div class="ans">
@@ -698,10 +646,10 @@
                 <summary>Apakah versi installer Python masih tersedia?</summary>
                 <div class="ans"><p>Versi tersebut tidak lagi dikembangkan. Gunakan versi bookmarklet ini, yang tidak memerlukan instalasi Python.</p></div>
             </details>
-        </section>
+        </div>
 
         <footer>
-            <span>SIAP PKP Filler oleh Bashid Effendi. <span class="disc">Alat bantu pribadi, bukan aplikasi resmi BPK.</span></span>
+            <span>SIAP PKP Filler oleh Bashid Effendi. Alat bantu pribadi, bukan aplikasi resmi BPK.</span>
             <a href="index.html">Kembali ke Portal</a>
         </footer>
     </div>
