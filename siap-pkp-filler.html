@@ -30,6 +30,11 @@
         .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
         .back:hover { color: var(--ink); }
         .ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.6); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+        .acct { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .who { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+        .out { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; cursor: pointer; transition: border-color .15s, color .15s; }
+        .out:hover { border-color: var(--brand); color: var(--brand); }
+        .out:disabled { opacity: .6; cursor: default; }
 
         /* Kartu */
         .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 12px 32px -24px rgba(60,76,220,.35); }
@@ -135,6 +140,8 @@
         footer .disc { color: var(--faint); }
 
         @media (max-width: 640px) {
+            .ver { display: none; }
+            .who { max-width: 170px; font-size: 12px; }
             body { font-size: 14.5px; }
             .wrap { padding: 0 16px; }
             .hero { padding: 26px 20px 0; }
@@ -416,7 +423,23 @@
                 .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
                 .finally(function(){ clearTimeout(tm); });
         }
-        function buka(){ root.classList.remove('tg-kunci'); gate.remove(); }
+        function buka(email){
+            root.classList.remove('tg-kunci'); gate.remove();
+            // Bilah atas halaman dalam: email yang sedang masuk + tombol Keluar
+            var pasang = function(){
+                var el = document.getElementById('tg-akun'), out = document.getElementById('tg-keluar');
+                if (el && email) { el.textContent = email; el.title = email; el.hidden = false; }
+                if (out && !out.dataset.siap) {
+                    out.dataset.siap = '1';
+                    out.addEventListener('click', function(){
+                        out.disabled = true; out.textContent = 'Keluar…';
+                        post('/authapi/logout', {}, 15000).then(function(){ location.reload(); })
+                            .catch(function(){ out.disabled = false; out.textContent = 'Keluar'; alert('Gagal keluar. Periksa koneksi, lalu coba lagi.'); });
+                    });
+                }
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
+        }
         function tampilForm(){ gate.classList.remove('tg-cek'); }
         // Seluruh kotak isian bisa diketuk (meniru Tempe)
         gate.querySelectorAll('.tg-field').forEach(function(f){ var i = f.querySelector('input'); if (!i) return;
@@ -435,7 +458,7 @@
         // Sesudah kode/kata kunci diterima: pastikan cookie benar-benar tersimpan (browser bisa memblokirnya)
         function sesudahMasuk(t){
             return post('/authapi/me', {}, 10000).then(function(me){
-                if (me && me.email) { t.textContent = 'Berhasil'; msg('Masuk…', 'ok'); buka(); return true; }
+                if (me && me.email) { t.textContent = 'Berhasil'; msg('Masuk…', 'ok'); buka(me.email); return true; }
                 msg('Kode diterima, tetapi browser menolak cookie login. Izinkan cookie untuk masbash.id, lalu coba lagi.', 'err');
                 return false;
             });
@@ -477,7 +500,7 @@
         };
         // Sudah masuk (di sini atau di Tempe, <= 8 jam)? langsung buka. Gagal cek = tampilkan form (tidak pernah buka tanpa sesi).
         post('/authapi/me', {}, 8000).then(function(me){
-            if (me && me.email) { buka(); return; }
+            if (me && me.email) { buka(me.email); return; }
             tampilForm(); inp.focus();
         }).catch(function(){
             tampilForm(); msg('Server login belum bisa dihubungi. Coba muat ulang halaman sebentar lagi.', 'err');
@@ -491,7 +514,11 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                 Portal
             </a>
-            <span class="ver">v1.3.1</span>
+            <div class="acct">
+                <span class="ver">v1.3.1</span>
+                <span class="who" id="tg-akun" hidden></span>
+                <button class="out" id="tg-keluar" type="button" title="Keluar dari halaman ini (sesi Tempe di browser ini ikut berakhir)">Keluar</button>
+            </div>
         </div>
 
         <!-- Hero + pemasangan -->
