@@ -23,7 +23,7 @@
 (function() {
     'use strict';
 
-    const VERSION = '1.3.0';
+    const VERSION = '1.3.1';
 
     // Bookmarklet diklik lagi: pakai overlay lama HANYA kalau masih di
     // sub-pemeriksaan yang sama & versinya sama. Kalau sudah pindah pemeriksaan
@@ -577,27 +577,42 @@
         } catch (e) { /* fallback: AkunData di detail kriteria */ }
         const kritIds = [...new Set(list.map(p => U(p.parent)).filter(Boolean))];
         const krit = new Map(); // kritId -> { kode, akun }
-        let done = 0, errCount = 0, firstErr = '';
-        for (let i = 0; i < kritIds.length; i += 5) {
-            await Promise.all(kritIds.slice(i, i + 5).map(async id => {
-                try {
-                    const d = await apiGet(`/api/subpemeriksaan/prosedur/detail/${id}`);
-                    const dd = d && d.data;
-                    if (dd && dd.Kode) {
-                        krit.set(id, {
-                            kode: String(dd.Kode).trim(),
-                            akun: dd.AkunData && dd.AkunData.Kode ? String(dd.AkunData.Kode).trim() : ''
-                        });
-                    }
-                } catch (e) {
-                    // kriteria gagal → prosedurnya di-skip, bukan ditebak
-                    errCount++;
-                    if (!firstErr) firstErr = e.message;
+        const gagal = new Set();
+        let done = 0, firstErr = '';
+        const ambil = async id => {
+            try {
+                const d = await apiGet(`/api/subpemeriksaan/prosedur/detail/${id}`);
+                const dd = d && d.data;
+                if (dd && dd.Kode) {
+                    krit.set(id, {
+                        kode: String(dd.Kode).trim(),
+                        akun: dd.AkunData && dd.AkunData.Kode ? String(dd.AkunData.Kode).trim() : ''
+                    });
                 }
-                done++;
-            }));
+                gagal.delete(id);
+            } catch (e) {
+                // kriteria gagal → dicoba ulang di bawah; tetap gagal → prosedurnya di-skip, bukan ditebak
+                gagal.add(id);
+                if (!firstErr) firstErr = e.message;
+            }
+        };
+        for (let i = 0; i < kritIds.length; i += 5) {
+            await Promise.all(kritIds.slice(i, i + 5).map(async id => { await ambil(id); done++; }));
             setS(`ambil kode kriteria ${done}/${kritIds.length}…`);
         }
+        // SIAP kadang lambat sesaat (timeout 30s di satu kriteria). Ini cuma GET (baca), jadi aman diulang:
+        // maks 2 putaran, satu per satu supaya tidak menambah beban.
+        const awalGagal = gagal.size;
+        for (let putaran = 1; putaran <= 2 && gagal.size && !state.cancelRequested; putaran++) {
+            await new Promise(r => setTimeout(r, 1500));
+            const ids = [...gagal];
+            for (let j = 0; j < ids.length && !state.cancelRequested; j++) {
+                setS(`ulang kode kriteria ${j + 1}/${ids.length} (putaran ${putaran})…`);
+                await ambil(ids[j]);
+            }
+        }
+        const errCount = gagal.size;
+        const recovered = awalGagal - errCount;
         if (kritIds.length && !krit.size) {
             throw new Error(`Gagal ambil kode kriteria dari SIAP (${firstErr || 'respons kosong'}). Refresh halaman SIAP / login ulang, lalu Mulai Lagi.`);
         }
@@ -608,7 +623,7 @@
             p.kkp = (k && k.kode && aKode) ? normKkp(`${aKode}-${k.kode}`) : '';
             if (p.kkp) ok++;
         }
-        return { kriteria: kritIds.length, kriteriaOk: krit.size, prosedurOk: ok, errCount, firstErr };
+        return { kriteria: kritIds.length, kriteriaOk: krit.size, prosedurOk: ok, errCount, firstErr, recovered };
     }
 
     function normTxt(t) {
@@ -1187,7 +1202,8 @@
             const ks = await attachKinerjaKeys(filteredList, m => setStatusBanner('Kinerja: ' + m, 'info'));
             appendLog(`  ${ks.kriteriaOk}/${ks.kriteria} kriteria, ${ks.prosedurOk}/${filteredList.length} prosedur dapat kode KKP`,
                 ks.prosedurOk === filteredList.length ? 'ok' : 'skip');
-            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria gagal diambil: ${ks.firstErr}`, 'skip');
+            if (ks.recovered) appendLog(`  ↻ ${ks.recovered} kriteria sempat lambat, berhasil diambil ulang`, 'ok');
+            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria tetap gagal diambil setelah 2× ulang: ${ks.firstErr} — langkahnya dilewati; klik Mulai Lagi nanti, yang sudah terisi otomatis dilewati`, 'skip');
             matchResult = matchKinerja(filteredList, state.excelData, state.prosedurList);
             const webEx = [...new Set(filteredList.map(p => p.kkp).filter(Boolean))].slice(0, 3).join(', ');
             const xlEx = [...new Set(state.excelData.map(d => normKkp(d.no)).filter(Boolean))].slice(0, 3).join(', ');
