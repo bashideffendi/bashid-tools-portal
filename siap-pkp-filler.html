@@ -25,32 +25,32 @@
     </style>
 </head>
 <body class="min-h-screen hero-bg">
-    <!-- Gerbang masuk: kode OTP ke email @bpk.go.id, memakai server login Tempe (akun sama). Tampilan meniru login Tempe. -->
+    <!-- Gerbang masuk: kode OTP ke email @bpk.go.id, memakai server login Tempe (akun sama). Tampilan meniru login Tempe, warna kartu SIAP di masbash.id. -->
     <style>
         html.tg-kunci, html.tg-kunci body { overflow: hidden; }
-        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; background: #fff; color: #15171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; background: #E8EAFD; color: #15171B; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
         #auth-gate * { box-sizing: border-box; }
         #auth-gate button, #auth-gate input { font: inherit; color: inherit; }
-        #auth-gate .tg-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-wrap: wrap; background: #fff; }
-        #auth-gate .tg-col-l { flex: 1 1 380px; min-width: 340px; display: flex; flex-direction: column; padding: 30px clamp(28px,4vw,64px); }
-        #auth-gate .tg-wm { display: flex; align-items: baseline; gap: 1px; font-weight: 800; font-size: 22px; letter-spacing: -.035em; color: #15171B; }
-        #auth-gate .tg-wm b { color: #146B4E; font-weight: 800; }
+        #auth-gate .tg-wrap { min-height: 100vh; min-height: 100svh; display: flex; flex-wrap: wrap; background: #E8EAFD; }
+        #auth-gate .tg-col-l { flex: 1 1 100%; min-width: 340px; display: flex; flex-direction: column; padding: 30px clamp(28px,4vw,64px); }
+        #auth-gate .tg-wm { display: flex; align-items: baseline; gap: 1px; font-weight: 800; font-size: 22px; letter-spacing: -.035em; color: #3C4CDC; }
+        #auth-gate .tg-wm b { color: #FC7454; font-weight: 800; }
         #auth-gate .tg-form { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 392px; width: 100%; margin: 0 auto; padding: 40px 0; }
         #auth-gate.tg-cek .tg-form > * { visibility: hidden; }
         #auth-gate .tg-kicker { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B616B; margin-bottom: 14px; }
         #auth-gate h1 { font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: -.025em; color: #15171B; margin: 0 0 12px; }
         #auth-gate .tg-sub { font-size: 14px; line-height: 1.6; color: #5B616B; margin: 0 0 30px; }
         #auth-gate label { display: block; font-size: 12px; font-weight: 600; color: #5B616B; margin-bottom: 8px; cursor: pointer; }
-        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 54px; padding: 0 16px; background: #fff; border: 1.5px solid #D6DAE0; border-radius: 12px; transition: border-color .15s; cursor: text; }
-        #auth-gate .tg-field.focus { border-color: #146B4E; box-shadow: 0 0 0 3px rgba(20,107,78,.18); }
+        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 54px; padding: 0 16px; background: #fff; border: 1.5px solid #C9CEF2; border-radius: 12px; transition: border-color .15s; cursor: text; }
+        #auth-gate .tg-field.focus { border-color: #3C4CDC; box-shadow: 0 0 0 3px rgba(60,76,220,.20); }
         #auth-gate .tg-field input { flex: 1; align-self: stretch; border: none; outline: none; background: transparent; font-size: 14px; color: #15171B; min-width: 0; padding: 0; }
         #auth-gate .tg-field input#tg-otp { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .45em; font-variant-numeric: tabular-nums lining-nums; }
-        #auth-gate .tg-ok { display: none; align-items: center; color: #146B4E; }
+        #auth-gate .tg-ok { display: none; align-items: center; color: #3C4CDC; }
         #auth-gate .tg-ok.on { display: flex; }
         #auth-gate .tg-hint { height: 0; overflow: hidden; opacity: 0; transition: height .2s, opacity .2s; font-size: 12px; color: #a23b33; }
         #auth-gate .tg-hint.on { height: 22px; opacity: 1; margin-top: 8px; }
-        #auth-gate .tg-btn { width: 100%; height: 52px; margin-top: 16px; border: none; border-radius: 11px; background: #146B4E; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s; }
-        #auth-gate .tg-btn:hover { background: #0F553E; }
+        #auth-gate .tg-btn { width: 100%; height: 52px; margin-top: 16px; border: none; border-radius: 11px; background: #3C4CDC; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s; }
+        #auth-gate .tg-btn:hover { background: #2F3CB8; }
         #auth-gate .tg-btn:disabled { opacity: .55; cursor: default; }
         #auth-gate .tg-warn { display: flex; gap: 11px; margin-top: 26px; padding: 14px 16px; border: 1px solid #F3D19A; border-radius: 11px; background: #FEF6E8; }
         #auth-gate .tg-warn svg { flex: none; margin-top: 1px; }
@@ -58,49 +58,11 @@
         #auth-gate .tg-warn b { color: #5A430F; font-weight: 700; }
         #auth-gate .tg-msg { font-size: 13px; margin-top: 13px; line-height: 1.5; }
         #auth-gate .tg-msg.err { color: #a23b33; }
-        #auth-gate .tg-msg.ok { color: #0A6B4A; }
-        #auth-gate .tg-devotp { display: inline-block; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: #0F553E; letter-spacing: .12em; }
+        #auth-gate .tg-msg.ok { color: #2F3CB8; }
+        #auth-gate .tg-devotp { display: inline-block; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: #2F3CB8; letter-spacing: .12em; }
         #auth-gate .tg-lnk { background: none; border: 0; color: #5B616B; font-size: 13px; margin-top: 14px; padding: 4px 0; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
         #auth-gate .tg-lnk:hover { color: #15171B; }
         #auth-gate .tg-hide { display: none !important; }
-        #auth-gate .tg-col-r { flex: 1.3 1 500px; min-width: 380px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px 40px; overflow: hidden; }
-        #auth-gate .tg-showcase { position: relative; width: 100%; max-width: 560px; height: 320px; }
-        #auth-gate .tg-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .5s ease; }
-        #auth-gate .tg-slide.on { opacity: 1; visibility: visible; }
-        #auth-gate .tg-slide .tg-plate, #auth-gate .tg-slide .tg-feats { margin: 0 auto; }
-        #auth-gate .tg-sdots { display: flex; gap: 0; justify-content: center; margin: -8px 0; }
-        #auth-gate .tg-sdots button { display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
-        #auth-gate .tg-sdots button::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: #8A919C; transition: background .25s, width .25s; }
-        #auth-gate .tg-sdots button:hover::before { background: #5B616B; }
-        #auth-gate .tg-sdots button.on::before { background: #146B4E; width: 22px; border-radius: 4px; }
-        #auth-gate .tg-sdots button:focus-visible { outline: 2px solid #146B4E; outline-offset: 1px; }
-        @media (prefers-reduced-motion: reduce) { #auth-gate .tg-slide, #auth-gate .tg-sdots button::before { transition: none; } }
-        #auth-gate .tg-dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(20,28,40,.05) 1px, transparent 1px); background-size: 22px 22px; pointer-events: none; }
-        #auth-gate .tg-rglow { position: absolute; left: 60%; top: 42%; width: 60vmin; height: 60vmin; border-radius: 50%; background: radial-gradient(circle, rgba(20,107,78,.08), transparent 64%); transform: translate(-50%,-50%); pointer-events: none; }
-        #auth-gate .tg-plate { position: relative; width: 100%; max-width: 560px; max-height: 250px; overflow: hidden; background: #fff; border: 1px solid #E9ECF0; border-radius: 16px; box-shadow: 0 28px 60px -30px rgba(20,28,40,.30), 0 2px 6px rgba(20,28,40,.04); padding: 22px 26px; transform: perspective(1900px) rotateX(3deg) rotateY(-9deg) rotate(.3deg); }
-        #auth-gate .tg-pid { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #5B616B; margin-bottom: 11px; }
-        #auth-gate .tg-ilus { font-size: 11px; font-weight: 600; color: #93570A; background: #FFF8EB; border: 1px solid #F3D19A; border-radius: 4px; padding: 2px 8px; }
-        #auth-gate .tg-pchip { background: #F6F8FA; border: 1px solid #D6DAE0; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-family: 'JetBrains Mono', monospace; }
-        #auth-gate .tg-plate h3 { font-weight: 700; font-size: 16px; line-height: 1.3; letter-spacing: -.01em; color: #15171B; margin: 0 0 6px; }
-        #auth-gate .tg-plhp { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5B616B; margin: 0 0 14px; }
-        #auth-gate .tg-plabel { font-size: 11px; font-weight: 600; color: #146B4E; margin-bottom: 7px; }
-        #auth-gate .tg-pbody { font-size: 13px; line-height: 1.7; color: #4B505A; text-align: left; margin: 0; }
-        #auth-gate .tg-pbody b { color: #15171B; font-weight: 600; font-variant-numeric: tabular-nums; }
-        #auth-gate .tg-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(rgba(255,255,255,0), #fff 72%); }
-        #auth-gate .tg-feats { position: relative; width: 100%; max-width: 560px; }
-        #auth-gate .tg-featshdr { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B616B; margin-bottom: 12px; }
-        #auth-gate .tg-feat { display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; border-top: 1px solid #E9ECF0; }
-        #auth-gate .tg-feat:first-of-type { border-top: 0; padding-top: 2px; }
-        #auth-gate .tg-fic { flex: none; width: 38px; height: 38px; border-radius: 10px; background: #EEF6F2; color: #146B4E; display: flex; align-items: center; justify-content: center; }
-        #auth-gate .tg-ft b { display: block; font-size: 14px; font-weight: 700; color: #15171B; margin-bottom: 2px; }
-        #auth-gate .tg-ft p { margin: 0; font-size: 12px; line-height: 1.5; color: #5B616B; }
-        #auth-gate .tg-stats { position: relative; width: 100%; max-width: 560px; }
-        #auth-gate .tg-slbl { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B616B; margin-bottom: 9px; }
-        #auth-gate .tg-row { display: flex; border-top: 1px solid #E9ECF0; padding-top: 13px; gap: 8px; }
-        #auth-gate .tg-sc { flex: 1; }
-        #auth-gate .tg-n { font-family: 'JetBrains Mono', monospace; font-size: 24px; color: #15171B; font-variant-numeric: tabular-nums lining-nums; }
-        #auth-gate .tg-l { font-size: 12px; color: #5B616B; margin-top: 4px; }
-        @media (max-width: 880px) { #auth-gate .tg-col-r { display: none; } #auth-gate .tg-col-l { flex: 1 1 100%; } }
         @media (max-width: 600px) {
             #auth-gate .tg-col-l { padding: 18px 22px; min-width: 0; }
             #auth-gate .tg-form { padding: 10px 0; max-width: none; }
@@ -169,39 +131,6 @@
             <div class="tg-warn" id="tg-warn">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C77C11" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
               <p><b>Khusus Pemeriksa BPK.</b> Wajib memakai <b>email dinas @bpk.go.id</b> — email selain domain resmi otomatis ditolak. Akunnya sama dengan Tempe.</p>
-            </div>
-          </div>
-        </div>
-        <div class="tg-col-r">
-          <div class="tg-dots"></div><div class="tg-rglow"></div>
-          <div class="tg-showcase">
-            <div class="tg-slide on">
-              <div class="tg-plate">
-                <div class="tg-pid"><span class="tg-ilus">Ilustrasi · Bukan Data Nyata</span><span class="tg-pchip">Kinerja · KKP 1.1.2.4-K3</span></div>
-                <h3>Hasil Pengujian langkah 2 terisi dari Excel PKP</h3>
-                <p class="tg-plhp">PKP - ●●●●● (●●●●●●●●●).xlsx · baris 24</p>
-                <div class="tg-plabel">Hasil Pengujian</div>
-                <p class="tg-pbody">Tim memperoleh dan menelaah dokumen ●●●●● Tahun 2025. Hasil penelaahan menunjukkan <b>●●</b> dari <b>●●</b> unit telah menyusun dokumen tersebut, sedangkan <b>●</b> unit belum menetapkannya dengan keputusan pimpinan. Rincian per unit disajikan pada kertas kerja ●●●.</p>
-                <div class="tg-fade"></div>
-              </div>
-            </div>
-            <div class="tg-slide">
-              <div class="tg-feats">
-                <div class="tg-featshdr">Satu bookmarklet untuk PKP</div>
-                <div class="tg-feat"><span class="tg-fic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div class="tg-ft"><b>PKP LK dan Kinerja</b><p>Langkah dicocokkan lewat nomor KKP dan nomor langkah, bukan tebakan teks.</p></div></div>
-                <div class="tg-feat"><span class="tg-fic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h11M4 15h7"/><path d="m16 13 2.5 2.5L23 11"/></svg></span><div class="tg-ft"><b>Dry-run Dulu</b><p>Lihat baris mana yang akan dikirim sebelum SIAP benar-benar diisi.</p></div></div>
-                <div class="tg-feat"><span class="tg-fic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div class="tg-ft"><b>Ragu = Dilewati</b><p>Langkah yang tidak cocok pasti dilewati, tidak dikirim ke prosedur lain.</p></div></div>
-                <div class="tg-feat"><span class="tg-fic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><div class="tg-ft"><b>Jalan di Browser</b><p>Excel dibaca di browser kamu, tidak diunggah ke server mana pun.</p></div></div>
-              </div>
-            </div>
-          </div>
-          <div class="tg-sdots" role="group" aria-label="Pilih Tampilan"><button class="on" type="button" aria-current="true" aria-label="Tampilan 1 dari 2: Contoh Isian" title="Contoh Isian"></button><button type="button" aria-label="Tampilan 2 dari 2: Fitur" title="Fitur"></button></div>
-          <div class="tg-stats">
-            <div class="tg-slbl">Sekilas</div>
-            <div class="tg-row">
-              <div class="tg-sc"><div class="tg-n">2</div><div class="tg-l">Jenis PKP</div></div>
-              <div class="tg-sc"><div class="tg-n">0</div><div class="tg-l">Berkas Diunggah</div></div>
-              <div class="tg-sc"><div class="tg-n">8 jam</div><div class="tg-l">Masa Sesi</div></div>
             </div>
           </div>
         </div>
@@ -288,15 +217,6 @@
                 b.disabled = false; t.textContent = 'Masuk'; msg(r.error || 'Kata kunci salah.', 'err');
             }).catch(function(){ b.disabled = false; t.textContent = 'Masuk'; msg('Gagal terhubung. Coba lagi.', 'err'); });
         };
-        // Carousel kolom kanan (meniru Tempe): ganti tiap 5 detik; berhenti bila dipilih manual, jeda saat kursor/fokus di sana
-        (function(){ var sl = gate.querySelectorAll('.tg-slide'), dt = gate.querySelectorAll('.tg-sdots button'), col = gate.querySelector('.tg-col-r'), i = 0, n = sl.length, iv = null, henti = false, jeda = false; if (n < 2) return;
-            var diam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            function go(k){ i = (k + n) % n; sl.forEach(function(s, j){ s.classList.toggle('on', j === i); }); dt.forEach(function(d, j){ d.classList.toggle('on', j === i); if (j === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); }
-            function jalan(){ clearInterval(iv); iv = null; if (henti || jeda || diam || !document.body.contains(gate)) return; iv = setInterval(function(){ if (!document.body.contains(gate)) { clearInterval(iv); return; } go(i + 1); }, 5000); }
-            dt.forEach(function(d, j){ d.onclick = function(){ henti = true; go(j); jalan(); }; });
-            if (col) { col.addEventListener('mouseenter', function(){ jeda = true; jalan(); }); col.addEventListener('mouseleave', function(){ jeda = false; jalan(); });
-                col.addEventListener('focusin', function(){ jeda = true; jalan(); }); col.addEventListener('focusout', function(e){ if (!col.contains(e.relatedTarget)) { jeda = false; jalan(); } }); }
-            jalan(); })();
         // Sudah masuk (di sini atau di Tempe, <= 8 jam)? langsung buka. Gagal cek = tampilkan form (tidak pernah buka tanpa sesi).
         post('/authapi/me', {}, 8000).then(function(me){
             if (me && me.email) { buka(); return; }
