@@ -23,13 +23,25 @@
 (function() {
     'use strict';
 
-    // Prevent double-load — kalau bookmarklet di-click lagi, re-open UI existing
-    if (window.__siapFiller) {
-        window.__siapFiller.show();
-        return;
-    }
+    const VERSION = '1.3.0';
 
-    const VERSION = '1.2.3';
+    // Bookmarklet diklik lagi: pakai overlay lama HANYA kalau masih di
+    // sub-pemeriksaan yang sama & versinya sama. Kalau sudah pindah pemeriksaan
+    // lewat menu SIAP (SPA, tanpa reload) atau ada versi baru → buang yang lama
+    // dan mulai baru. Mencegah Excel pemeriksaan B terkirim ke prosedur A.
+    if (window.__siapFiller) {
+        const old = window.__siapFiller;
+        const oldSt = old.state || {};
+        if (oldSt.running) { old.show(); return; }
+        const curId = extractSubId();
+        const sameExam = curId && oldSt.subId && String(curId).toUpperCase() === String(oldSt.subId).toUpperCase();
+        if (sameExam && old.version === VERSION) { old.show(); return; }
+        try { if (typeof old.destroy === 'function') old.destroy(); } catch (e) {}
+        document.querySelectorAll('.siapf-overlay').forEach(el => el.remove());
+        const oldStyle = document.getElementById('siapf-style');
+        if (oldStyle) oldStyle.remove();
+        try { delete window.__siapFiller; } catch (e) { window.__siapFiller = undefined; }
+    }
     const SHEETJS_CDN = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
     const BASE_API = location.origin;
 
@@ -75,15 +87,19 @@
         auditor: null,        // { nip, nama, peran, peranLvl }
         excelData: null,      // list of { no, hasil, langkah }
         sheetName: null,
-        excelConfig: { headerRow: 16, dataStartRow: 19, noCol: 1, hasilCol: 7, langkahCol: 2 },
-        prosedurList: null,   // list of { no, id, nama }
+        excelConfig: { headerRow: 16, dataStartRow: 19, noCol: 1, hasilCol: 7, langkahCol: 2, stepCol: 1 },
+        prosedurList: null,   // list of { no, id, nama, parent, akun }
         picStates: null,      // Map<prosedurId, {has_hasil, is_approved}>
+        picPeran: null,       // {peran, peranLvl} dari dataPicHasil milik NIP ini
         prefilterStats: null, // {pic_count, filtered_to, skipped_filled, skipped_validated}
         submissions: null,    // list of { id, no, hasil }
         skipped: [],
         running: false,
         skipFilled: false,
         skipValidated: true,  // default ON (safer)
+        mode: 'lk',           // 'lk' | 'kinerja' (jenis PKP)
+        modeUser: null,       // pilihan manual user (diingat lintas Mulai Lagi)
+        cancelRequested: false, // user klik X saat proses → berhenti sebelum submit berikutnya
     };
 
     // ============ UI INJECTION ============
@@ -155,7 +171,10 @@
 
     const bodyEl = overlay.querySelector('#' + STYLE_PREFIX + '-body');
     overlay.querySelector('#' + STYLE_PREFIX + '-close').addEventListener('click', () => {
-        if (state.running && !confirm('Proses lagi jalan. Tutup beneran?')) return;
+        if (state.running) {
+            if (!confirm('Hentikan proses? Prosedur yang sudah terkirim tetap tersimpan di SIAP; sisanya tidak dikirim.')) return;
+            state.cancelRequested = true;
+        }
         overlay.style.display = 'none';
     });
 
@@ -245,8 +264,12 @@
                 if (otherTab) {
                     otherTab.click();
                     setTimeout(() => {
-                        const prosLink = links.find(a =>
-                            a.textContent.trim() === 'Prosedur' && a.href.includes('/prosedur'));
+                        // Query ulang (DOM SPA berubah setelah klik). LK: "Prosedur";
+                        // Kinerja: "Kriteria & Prosedur".
+                        const prosLink = [...document.querySelectorAll('a')].find(a => {
+                            const t = a.textContent.trim();
+                            return (t === 'Prosedur' || t === 'Kriteria & Prosedur') && a.href.includes('/prosedur');
+                        });
                         if (prosLink) prosLink.click();
                     }, 1500);
                 }
@@ -255,7 +278,16 @@
     }
 
     // ============ EXCEL PARSING ============
-    async function parseExcel(file, sheetName, config) {
+    // Kode KKP PKP Kinerja, mis. "B.1.1.1.3-K2" (awalan "B." opsional).
+    const KKP_RE = /^\s*(?:B\s*\.\s*)?(\d+(?:\s*\.\s*\d+)*)\s*\.?\s*[-–—]\s*(K\s*\d+)\s*$/i;
+
+    // mode 'lk'      : kode prosedur di noCol (default A); baris diambil kalau
+    //                  kode diawali "B." & kolom Hasil terisi. (Perilaku lama.)
+    // mode 'kinerja' : kode KKP di noCol (default E, mis. "B.1.1.1.3-K2"),
+    //                  nomor langkah di stepCol (A); baris diambil kalau kolom
+    //                  KKP berpola "...-K<n>" & kolom Hasil terisi.
+    // Kalau 0 baris tapi file kelihatan cocok mode lain → results.hint.
+    async function parseExcel(file, sheetName, config, mode = 'lk') {
         const XLSX = await loadSheetJS();
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
@@ -263,21 +295,34 @@
             throw new Error(`Sheet "${sheetName}" tidak ada. Sheet tersedia: ${wb.SheetNames.join(', ')}`);
         }
         const ws = wb.Sheets[sheetName];
-        const range = XLSX.utils.decode_range(ws['!ref']);
         const results = [];
+        if (!ws['!ref']) return results;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        // Guard .v == null: sel formula tanpa cached value / sel non-data
+        // jangan jadi string "undefined"/"null" yang nyasar ke-submit.
+        const cellAt = (r, col) => {
+            if (!col || col < 1) return '';
+            const cell = ws[XLSX.utils.encode_cell({ r, c: col - 1 })];
+            return (cell && cell.v != null) ? String(cell.v).trim() : '';
+        };
+        let kinerjaLike = 0, lkLike = 0;
         for (let r = config.dataStartRow - 1; r <= range.e.r; r++) {
-            const noCell = ws[XLSX.utils.encode_cell({ r, c: config.noCol - 1 })];
-            const hasilCell = ws[XLSX.utils.encode_cell({ r, c: config.hasilCol - 1 })];
-            const langkahCell = ws[XLSX.utils.encode_cell({ r, c: config.langkahCol - 1 })];
-            // Guard .v == null: sel formula tanpa cached value / sel non-data
-            // jangan jadi string "undefined"/"null" yang nyasar ke-submit.
-            const cellVal = (cell) => (cell && cell.v != null) ? String(cell.v).trim() : '';
-            const no = cellVal(noCell);
-            const hasil = cellVal(hasilCell);
-            const langkah = cellVal(langkahCell);
-            if (no && no.startsWith('B.') && hasil) {
-                results.push({ no, hasil, langkah });
+            const no = cellAt(r, config.noCol);
+            const hasil = cellAt(r, config.hasilCol);
+            const langkah = cellAt(r, config.langkahCol);
+            if (mode === 'kinerja') {
+                if (no && KKP_RE.test(no) && hasil) {
+                    results.push({ no, step: cellAt(r, config.stepCol || 1), hasil, langkah });
+                } else if (hasil && cellAt(r, 1).startsWith('B.')) lkLike++;
+            } else {
+                if (no && no.startsWith('B.') && hasil) {
+                    results.push({ no, hasil, langkah });
+                } else if (hasil && KKP_RE.test(cellAt(r, 5))) kinerjaLike++;
             }
+        }
+        if (!results.length) {
+            if (mode !== 'kinerja' && kinerjaLike) results.hint = 'kinerja';
+            if (mode === 'kinerja' && lkLike) results.hint = 'lk';
         }
         return results;
     }
@@ -337,24 +382,49 @@
         return m ? decodeURIComponent(m.split('=')[1]) : '';
     }
 
+    // Request dgn batas waktu: kalau SIAP menggantung, jadi error (bukan overlay
+    // macet selamanya). Pakai Promise.race supaya tetap jalan walau fetch di
+    // halaman dibungkus skrip lain yang tidak meneruskan AbortSignal. Body ikut
+    // dibaca di dalam batas waktu yang sama.
+    async function fetchJson(path, init, timeoutMs) {
+        const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const msg = `Timeout ${Math.round(timeoutMs / 1000)}s — SIAP tidak merespons`;
+        let timer = null;
+        const timeout = new Promise((_, rej) => {
+            timer = setTimeout(() => { if (ctl) ctl.abort(); rej(new Error(msg)); }, timeoutMs);
+        });
+        timeout.catch(() => {});
+        try {
+            const r = await Promise.race([
+                fetch(BASE_API + path, Object.assign({}, init, ctl ? { signal: ctl.signal } : {})),
+                timeout
+            ]);
+            if (!r.ok) {
+                let detail = '';
+                try { const j = await Promise.race([r.json(), timeout]); detail = j.error ? `${j.error.code}: ${j.error.message}` : JSON.stringify(j); } catch(e) {}
+                throw new Error(`HTTP ${r.status} — ${detail}`);
+            }
+            return await Promise.race([r.json(), timeout]);
+        } catch (e) {
+            if (e && e.name === 'AbortError') throw new Error(msg);
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     async function apiGet(path) {
-        const r = await fetch(BASE_API + path, {
+        return fetchJson(path, {
             headers: {
                 'Accept': 'application/json',
                 'Authorization': 'Bearer ' + state.token,
                 'X-XSRF-TOKEN': getXsrfToken()
             }
-        });
-        if (!r.ok) {
-            let detail = '';
-            try { const j = await r.json(); detail = j.error ? `${j.error.code}: ${j.error.message}` : JSON.stringify(j); } catch(e) {}
-            throw new Error(`HTTP ${r.status} — ${detail}`);
-        }
-        return r.json();
+        }, 30000);
     }
 
     async function apiPost(path, payload) {
-        const r = await fetch(BASE_API + path, {
+        return fetchJson(path, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -363,13 +433,7 @@
                 'X-XSRF-TOKEN': getXsrfToken()
             },
             body: JSON.stringify(payload)
-        });
-        if (!r.ok) {
-            let detail = '';
-            try { const j = await r.json(); detail = j.error ? `${j.error.code}: ${j.error.message}` : JSON.stringify(j); } catch(e) {}
-            throw new Error(`HTTP ${r.status} — ${detail}`);
-        }
-        return r.json();
+        }, 45000);
     }
 
     // ============ DETECT AUDITOR ============
@@ -408,8 +472,13 @@
         if (!d.success || !Array.isArray(d.data)) throw new Error('dataPicHasil response invalid');
         const target = String(targetNip).trim();
         const states = new Map();
+        let peran = null;
         for (const it of d.data) {
             if (String(it.NIP || '').trim() === target && it.IsPic) {
+                // Peran asli auditor di exam ini (verified format "Anggota Tim"/"6").
+                if (!peran && it.Peran && String(it.Peran).trim()) {
+                    peran = { peran: String(it.Peran).trim(), peranLvl: it.PeranLvl != null ? String(it.PeranLvl).trim() : '' };
+                }
                 if (it.PemeriksaanProsedurId) {
                     states.set(it.PemeriksaanProsedurId.toUpperCase(), {
                         has_hasil: !!it.HasilSusun,
@@ -418,6 +487,7 @@
                 }
             }
         }
+        state.picPeran = peran;
         return states;
     }
 
@@ -473,6 +543,214 @@
         return { submissions, skipped };
     }
 
+    // ============ KINERJA: KODE KKP + MATCHING ============
+    // Di PKP Kinerja, Kode prosedur web cuma nomor langkah ("1","3"…) dan teks
+    // langkah banyak yang IDENTIK antar-kriteria (1 kalimat bisa muncul 31x).
+    // Kunci unik = Pertanyaan + Kriteria + nomor langkah = kolom "KKP No."
+    // Excel (mis. B.1.1.1.3-K2) + kolom A. Kode Kriteria (K2) & Pertanyaan
+    // (1.1.1.3) diambil dari prosedur/detail/{kriteriaId} (Kode + AkunData.Kode),
+    // fallback dataAkun. Verified 2026-11-30 exam Kinerja RSUD: 127/127 unik.
+    function normKkp(s) {
+        const m = String(s || '').match(KKP_RE);
+        return m ? `${m[1].replace(/\s+/g, '')}-${m[2].replace(/\s+/g, '').toUpperCase()}` : '';
+    }
+    // Normalisasi Kode langkah UTUH (bukan cuma angka pertama): spasi & titik/
+    // kurung di ujung dibuang, nol di depan tiap angka dibuang. "01"→"1",
+    // "7."→"7", "1a"≠"1b", "1.1"≠"1.2", "a"≠"b". Kosong → ''.
+    function normStep(s) {
+        return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, '')
+            .replace(/[.)]+$/, '').replace(/\d+/g, d => String(parseInt(d, 10)));
+    }
+    // Buang nomor di awal teks langkah: "1. ", "1.10 ", "1.1. ", "1)", "a. ".
+    // Dipakai simetris di Excel & SIAP, jadi aman walau teks asli diawali angka.
+    function stripLeadNum(t) {
+        return String(t || '').replace(/^\s*(?:\d+(?:\.\d+)*(?:[\.\)]\s*|\s+)|[a-z][\.\)]\s*)/i, '').trim();
+    }
+
+    async function attachKinerjaKeys(list, onStatus) {
+        const setS = onStatus || (() => {});
+        const U = x => String(x || '').toUpperCase();
+        const akunKode = new Map();
+        try {
+            const da = await apiGet(`/api/subpemeriksaan/prosedur/bundle/dataAkun/${state.subId}`);
+            (Array.isArray(da && da.data) ? da.data : []).forEach(a => akunKode.set(U(a.Id), a.Kode));
+        } catch (e) { /* fallback: AkunData di detail kriteria */ }
+        const kritIds = [...new Set(list.map(p => U(p.parent)).filter(Boolean))];
+        const krit = new Map(); // kritId -> { kode, akun }
+        let done = 0, errCount = 0, firstErr = '';
+        for (let i = 0; i < kritIds.length; i += 5) {
+            await Promise.all(kritIds.slice(i, i + 5).map(async id => {
+                try {
+                    const d = await apiGet(`/api/subpemeriksaan/prosedur/detail/${id}`);
+                    const dd = d && d.data;
+                    if (dd && dd.Kode) {
+                        krit.set(id, {
+                            kode: String(dd.Kode).trim(),
+                            akun: dd.AkunData && dd.AkunData.Kode ? String(dd.AkunData.Kode).trim() : ''
+                        });
+                    }
+                } catch (e) {
+                    // kriteria gagal → prosedurnya di-skip, bukan ditebak
+                    errCount++;
+                    if (!firstErr) firstErr = e.message;
+                }
+                done++;
+            }));
+            setS(`ambil kode kriteria ${done}/${kritIds.length}…`);
+        }
+        if (kritIds.length && !krit.size) {
+            throw new Error(`Gagal ambil kode kriteria dari SIAP (${firstErr || 'respons kosong'}). Refresh halaman SIAP / login ulang, lalu Mulai Lagi.`);
+        }
+        let ok = 0;
+        for (const p of list) {
+            const k = krit.get(U(p.parent));
+            const aKode = (k && k.akun) || akunKode.get(U(p.akun)) || '';
+            p.kkp = (k && k.kode && aKode) ? normKkp(`${aKode}-${k.kode}`) : '';
+            if (p.kkp) ok++;
+        }
+        return { kriteria: kritIds.length, kriteriaOk: krit.size, prosedurOk: ok, errCount, firstErr };
+    }
+
+    function normTxt(t) {
+        return stripLeadNum(t).toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    // Irisan kata (tanpa jalan pintas "80 karakter awal sama" milik
+    // textSimilarity — langkah RSUD banyak yang awalannya identik). Dipakai
+    // HANYA untuk MENOLAK pasangan yang teksnya jelas lain, tak pernah menerima.
+    function wordOverlap(a, b) {
+        const tok = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 1));
+        const A = tok(a), B = tok(b);
+        if (!A.size || !B.size) return 1;
+        let n = 0;
+        for (const w of A) if (B.has(w)) n++;
+        return n / Math.max(A.size, B.size);
+    }
+
+    // Irisan kata pada bagian SETELAH awalan yang sama (dimundurkan ke batas
+    // kata). Kata umum di awal ("lakukan", "berdasarkan hasil pemahaman…")
+    // tak lagi bikin dua langkah berbeda kelihatan mirip. Teks yang cuma beda
+    // ekor kecil (titik, kata tambahan di akhir) → sisa salah satunya kosong → 1.
+    function tailOverlap(a, b) {
+        let i = 0;
+        const n = Math.min(a.length, b.length);
+        while (i < n && a[i] === b[i]) i++;
+        while (i > 0 && i < n && a[i - 1] !== ' ') i--;
+        return wordOverlap(a.slice(i), b.slice(i));
+    }
+
+    // webList : prosedur yang akan diproses (sudah difilter PIC/skip) + .kkp
+    // fullList: SEMUA prosedur exam — buat tahu langkah saudara yang terfilter
+    //           (divalidasi/terisi/bukan PIC), supaya barisnya nggak bisa
+    //           dialihkan ke langkah lain.
+    // Aturan (semua wajib KKP sama):
+    //  1. Nomor langkah Excel (kol. A) = Kode web, baris unik di Excel, dan Kode
+    //     itu unik di antara langkah kriteria tsb di SIAP → pasang.
+    //     (Export SIAP memakai Kode web sbg nomor, mis. 7/8/10 — terverifikasi.)
+    //  2. Baris dgn nomor EKSPLISIT yang beda (termasuk huruf: "a" ≠ "b") =
+    //     milik langkah lain (atau yang sudah dihapus) → TIDAK PERNAH dipakai.
+    //  3. Sisanya (baris tanpa nomor / nomor sama tapi dobel) dipasang hanya
+    //     kalau teks langkah SAMA PERSIS dan teks itu unik di antara semua
+    //     langkah kriteria tsb di SIAP; atau kriteria memang cuma 1 langkah dan
+    //     ada tepat 1 baris tanpa nomor yang teksnya mirip (≥ 0.5).
+    //  Selain itu → skip. Salah kirim ke sistem audit lebih buruk dari skip.
+    function matchKinerja(webList, excelData, fullList) {
+        const U = x => String(x || '').toUpperCase();
+        // kriteriaId -> { count, txt: Map(teks -> jumlah), kode: Map(Kode -> jumlah) }
+        const perParent = new Map();
+        for (const p of (fullList || webList)) {
+            const P = U(p.parent);
+            if (!P) continue;
+            let e = perParent.get(P);
+            if (!e) { e = { count: 0, txt: new Map(), kode: new Map(), items: [] }; perParent.set(P, e); }
+            e.count++;
+            e.items.push(p);
+            const t = normTxt(p.nama);
+            if (t) e.txt.set(t, (e.txt.get(t) || 0) + 1);
+            const k = normStep(p.no);
+            if (k) e.kode.set(k, (e.kode.get(k) || 0) + 1);
+        }
+        const exByKey = new Map();
+        excelData.forEach((d, i) => {
+            const k = normKkp(d.no);
+            if (!k) return;
+            if (!exByKey.has(k)) exByKey.set(k, []);
+            exByKey.get(k).push({ i, d });
+        });
+        const used = new Set();
+        const picked = new Map(); // web.id -> { c: kandidat Excel, via, textDiff }
+        const drift = new Map();  // web.id -> alasan skip "PKP Excel versi lama"
+        const avail = w => (exByKey.get(w.kkp) || []).filter(c => !used.has(c.i));
+        const ownStep = (c, ws) => { const cs = normStep(c.d.step); return !cs || cs === ws; };
+        const label = w => w.kkp
+            ? `${w.kkp} #${normStep(w.no) || w.no}`
+            : `#${w.no} "${stripLeadNum(w.nama).slice(0, 30)}"`;
+
+        // Pass 1: nomor langkah sama persis, unik di Excel DAN unik di antara
+        // langkah kriteria itu di SIAP (Kode dobel → serahkan ke aturan teks).
+        for (const w of webList) {
+            const ws = normStep(w.no);
+            if (!w.kkp || !ws) continue;
+            const info = perParent.get(U(w.parent));
+            if (!info || info.kode.get(ws) !== 1) continue;
+            const same = avail(w).filter(c => normStep(c.d.step) === ws);
+            if (same.length !== 1) continue;
+            // Penjaga "PKP Excel versi lama" (nomor langkah sudah bergeser/dipakai
+            // ulang di SIAP). Di alur normal teks Excel = nama langkahnya sendiri,
+            // jadi dua cek ini tak pernah kepicu; keduanya hanya bisa bikin skip.
+            const tx = normTxt(same[0].d.langkah), wt = normTxt(w.nama);
+            if (tx && wt && tx !== wt) {
+                if (info.items.some(p => p.id !== w.id && normTxt(p.nama) === tx)) {
+                    drift.set(w.id, 'Nomor langkah menunjuk langkah lain — PKP Excel mungkin versi lama');
+                    continue;
+                }
+                if (tailOverlap(tx, wt) < 0.5) {
+                    drift.set(w.id, 'Teks langkah di Excel jauh beda dengan SIAP — PKP Excel mungkin versi lama');
+                    continue;
+                }
+            }
+            used.add(same[0].i);
+            picked.set(w.id, { c: same[0], via: 'langkah', textDiff: !!(tx && wt && tx !== wt) });
+        }
+        // Pass 2: sisanya, dengan aturan 2 & 3.
+        for (const w of webList) {
+            if (!w.kkp || picked.has(w.id) || drift.has(w.id)) continue;
+            const ws = normStep(w.no);
+            const cands = avail(w).filter(c => ownStep(c, ws));
+            if (!cands.length) continue;
+            const info = perParent.get(U(w.parent));
+            const wt = normTxt(w.nama);
+            let c = null, via = '';
+            if (wt && info && info.txt.get(wt) === 1) {
+                const exact = cands.filter(x => normTxt(x.d.langkah) === wt);
+                if (exact.length === 1) { c = exact[0]; via = 'teks sama persis'; }
+            }
+            if (!c && info && info.count === 1 && cands.length === 1 && !normStep(cands[0].d.step) &&
+                textSimilarity(stripLeadNum(w.nama), stripLeadNum(cands[0].d.langkah)) >= 0.5) {
+                c = cands[0]; via = 'kriteria 1 langkah';
+            }
+            if (c) { used.add(c.i); picked.set(w.id, { c, via }); }
+        }
+
+        const submissions = [], skipped = [];
+        for (const w of webList) {
+            const p = picked.get(w.id);
+            if (p) {
+                submissions.push({ id: w.id, no: label(w) + (p.via === 'langkah' ? '' : ` (${p.via})`), hasil: p.c.d.hasil.trim(), textDiff: !!p.textDiff });
+                continue;
+            }
+            const ws = normStep(w.no);
+            let reason;
+            if (drift.has(w.id)) reason = drift.get(w.id);
+            else if (!w.kkp) reason = 'Kode KKP web gagal direkonstruksi';
+            else if (!exByKey.has(w.kkp)) reason = 'KKP tidak ada di Excel';
+            else if (!exByKey.get(w.kkp).some(c => ownStep(c, ws))) reason = 'Tidak ada baris Excel utk langkah ini (baris yang ada milik langkah lain)';
+            else reason = 'Ambigu dalam kriteria — tidak dipaksakan';
+            skipped.push({ no: label(w), reason });
+        }
+        return { submissions, skipped };
+    }
+
     // ============ CLASSIFY ERROR ============
     function classifyError(msg) {
         if (!msg) return { sistemik: true, category: 'unknown' };
@@ -488,20 +766,41 @@
         return text + ' Hasil pengujian telah didokumentasikan dalam kertas kerja pemeriksaan sesuai prosedur yang ditetapkan.';
     }
 
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Format sama dengan isian manual di editor SIAP (Quill, diverifikasi
+    // 2026-11-30 dari 40 isian): satu <p> per baris, baris kosong = <p><br></p>,
+    // tanpa newline mentah, karakter khusus di-escape. Teks satu baris (umumnya
+    // PKP LK) tetap jadi satu <p>…</p> seperti sebelumnya.
+    function formatHasilHtml(text) {
+        const lines = String(text).split(/\r\n|\r|\n/).map(l => l.replace(/\s+$/, ''));
+        while (lines.length && !lines[0].trim()) lines.shift();
+        while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+        return lines.map(l => l.trim() ? '<p>' + escapeHtml(l) + '</p>' : '<p><br></p>').join('');
+    }
+
     // ============ RUN FILLER ============
     async function runFiller(submissions, auditor, onProgress, dryRun = false, maxConsecutive = 5) {
         const total = submissions.length;
-        let success = 0, failed = 0, skippedPerm = 0;
-        let consecutive = 0, stoppedEarly = false, lastError = null;
-        const errors = [], skippedDetails = [];
+        let success = 0, failed = 0, skippedPerm = 0, uncertain = 0;
+        let consecutive = 0, stoppedEarly = false, cancelled = false, lastError = null;
+        const errors = [], skippedDetails = [], uncertainList = [];
 
         for (let i = 0; i < submissions.length; i++) {
+            if (state.cancelRequested) {
+                cancelled = true;
+                onProgress(i, total, '—', `STOPPED: Dihentikan user — ${total - i} prosedur tidak dikirim`, 'stopped');
+                break;
+            }
             const sub = submissions[i];
             let statusText, statusType;
             try {
                 const hasil = padShortText(sub.hasil);
                 const payload = {
-                    hasilPengujian: '<p>' + hasil + '</p>',
+                    hasilPengujian: formatHasilHtml(hasil),
                     nip: auditor.nip, nama: auditor.nama,
                     peran: auditor.peran, peranLvl: auditor.peranLvl, nip2: false
                 };
@@ -531,7 +830,14 @@
             } catch(e) {
                 const msg = e.message;
                 const { sistemik, category } = classifyError(msg);
-                if (sistemik) {
+                if (/^Timeout/.test(msg)) {
+                    // Request sudah terkirim tapi jawaban telat: bisa jadi tersimpan.
+                    // Jangan dihitung GAGAL (user bisa isi ulang manual sia-sia);
+                    // tetap dihitung beruntun supaya early-stop kalau SIAP down.
+                    uncertain++; consecutive++; lastError = msg;
+                    uncertainList.push(sub.no);
+                    statusText = `TIDAK PASTI: ${msg} — mungkin sudah tersimpan, cek di SIAP`; statusType = 'skip';
+                } else if (sistemik) {
                     failed++; consecutive++; lastError = msg;
                     errors.push({ no: sub.no, error: msg });
                     statusText = `ERROR: ${msg}`; statusType = 'fail';
@@ -550,7 +856,7 @@
                 break;
             }
         }
-        return { success, failed, skippedPerm, skippedDetails, errors, total, stoppedEarly, lastError };
+        return { success, failed, skippedPerm, skippedDetails, errors, total, stoppedEarly, cancelled, uncertain, uncertainList, lastError };
     }
 
     // ============ UI VIEWS ============
@@ -563,13 +869,22 @@
             <div class="${STYLE_PREFIX}-section">
                 <label class="${STYLE_PREFIX}-label">File Excel PKP (.xlsx)</label>
                 <input type="file" id="${STYLE_PREFIX}-file" class="${STYLE_PREFIX}-input" accept=".xlsx,.xls">
-                <p class="${STYLE_PREFIX}-hint">Kolom A=Nomor prosedur, G=Hasil pemeriksaan (default)</p>
+                <p class="${STYLE_PREFIX}-hint" id="${STYLE_PREFIX}-file-hint">Kolom A = nomor prosedur, G = hasil</p>
             </div>
-            <div class="${STYLE_PREFIX}-section">
-                <label class="${STYLE_PREFIX}-label">Nama Sheet</label>
-                <select id="${STYLE_PREFIX}-sheet" class="${STYLE_PREFIX}-select" disabled>
-                    <option>Pilih file Excel dulu...</option>
-                </select>
+            <div class="${STYLE_PREFIX}-grid ${STYLE_PREFIX}-section">
+                <div>
+                    <label class="${STYLE_PREFIX}-label">Nama Sheet</label>
+                    <select id="${STYLE_PREFIX}-sheet" class="${STYLE_PREFIX}-select" disabled>
+                        <option>Pilih file Excel dulu...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="${STYLE_PREFIX}-label">Jenis PKP</label>
+                    <select id="${STYLE_PREFIX}-mode" class="${STYLE_PREFIX}-select">
+                        <option value="lk">LK</option>
+                        <option value="kinerja">Kinerja</option>
+                    </select>
+                </div>
             </div>
             <div class="${STYLE_PREFIX}-grid ${STYLE_PREFIX}-section">
                 <div>
@@ -616,14 +931,51 @@
 
         const fileInput = bodyEl.querySelector('#' + STYLE_PREFIX + '-file');
         const sheetSelect = bodyEl.querySelector('#' + STYLE_PREFIX + '-sheet');
+        const modeSelect = bodyEl.querySelector('#' + STYLE_PREFIX + '-mode');
+        const noColInput = bodyEl.querySelector('#' + STYLE_PREFIX + '-no-col');
+        const hasilColInput = bodyEl.querySelector('#' + STYLE_PREFIX + '-hasil-col');
+        const fileHint = bodyEl.querySelector('#' + STYLE_PREFIX + '-file-hint');
+        const colLetter = n => { const v = parseInt(n) || 1; return v >= 1 && v <= 26 ? String.fromCharCode(64 + v) : '#' + v; };
+        const updateHint = () => {
+            const k = modeSelect.value === 'kinerja';
+            const no = colLetter(noColInput.value), ha = colLetter(hasilColInput.value);
+            fileHint.textContent = k
+                ? `Kolom ${no} = KKP No. (mis. B.1.1.1.3-K2), A = nomor langkah, ${ha} = hasil`
+                : `Kolom ${no} = nomor prosedur, ${ha} = hasil`;
+        };
+        // Ganti Col No hanya kalau masih default jenis lain (1↔5); angka custom dibiarkan.
+        const applyMode = () => {
+            const k = modeSelect.value === 'kinerja';
+            const cur = parseInt(noColInput.value);
+            if (!cur || cur === (k ? 1 : 5)) noColInput.value = k ? 5 : 1;
+            updateHint();
+        };
+        // Pilihan manual user diingat lintas "Mulai Lagi"; kalau belum pernah
+        // milih, deteksi dari halaman: exam Kinerja punya tab "Kriteria & Prosedur".
+        const isKinerjaPage = [...document.querySelectorAll('a')]
+            .some(a => a.textContent.trim() === 'Kriteria & Prosedur');
+        modeSelect.value = state.modeUser || (isKinerjaPage ? 'kinerja' : 'lk');
+        modeSelect.addEventListener('change', () => { state.modeUser = modeSelect.value; applyMode(); });
+        noColInput.addEventListener('input', updateHint);
+        hasilColInput.addEventListener('input', updateHint);
+        applyMode();
+
         fileInput.addEventListener('change', async () => {
             if (!fileInput.files.length) return;
+            sheetSelect.textContent = '';
             try {
                 const names = await getSheetNames(fileInput.files[0]);
-                sheetSelect.innerHTML = names.map(n => `<option>${n}</option>`).join('');
+                // Lewat DOM (bukan innerHTML): nama sheet = data dari file orang lain.
+                for (const n of names) {
+                    const opt = document.createElement('option');
+                    opt.value = n; opt.textContent = n;
+                    sheetSelect.appendChild(opt);
+                }
                 sheetSelect.disabled = false;
             } catch(e) {
-                sheetSelect.innerHTML = `<option>Error: ${e.message}</option>`;
+                const opt = document.createElement('option');
+                opt.textContent = 'Error: ' + e.message;
+                sheetSelect.appendChild(opt);
             }
         });
 
@@ -650,6 +1002,7 @@
         });
 
         bodyEl.querySelector('#' + STYLE_PREFIX + '-start').addEventListener('click', async () => {
+            if (state.running) return;
             if (!fileInput.files.length) return alert('Upload file Excel dulu!');
             const sheet = sheetSelect.value;
             const nip = bodyEl.querySelector('#' + STYLE_PREFIX + '-nip').value.trim();
@@ -662,13 +1015,16 @@
             state.excelConfig.dataStartRow = parseInt(bodyEl.querySelector('#' + STYLE_PREFIX + '-data-row').value) || 19;
             state.excelConfig.noCol = parseInt(bodyEl.querySelector('#' + STYLE_PREFIX + '-no-col').value) || 1;
             state.excelConfig.hasilCol = parseInt(bodyEl.querySelector('#' + STYLE_PREFIX + '-hasil-col').value) || 7;
+            state.mode = modeSelect.value === 'kinerja' ? 'kinerja' : 'lk';
             state.sheetName = sheet;
             state.auditor = { nip, nama, peran: 'Anggota Tim', peranLvl: '6' };
             try {
                 await runFlow(fileInput.files[0], dryRun);
             } catch(e) {
-                bodyEl.innerHTML = `<div class="${STYLE_PREFIX}-banner ${STYLE_PREFIX}-banner-err">${e.message}</div>
+                bodyEl.innerHTML = `<div class="${STYLE_PREFIX}-banner ${STYLE_PREFIX}-banner-err">${escapeHtml(e && e.message)}</div>
                     <button class="${STYLE_PREFIX}-btn ${STYLE_PREFIX}-btn-secondary" style="margin-top:14px;" onclick="window.__siapFiller.reset()">Mulai Lagi</button>`;
+            } finally {
+                state.running = false;
             }
         });
     }
@@ -704,10 +1060,22 @@
         if (el) el.innerHTML = `<div class="${STYLE_PREFIX}-banner ${STYLE_PREFIX}-banner-${level}" style="margin-bottom:14px;">${html}</div>`;
     }
 
+    function renderRetry() {
+        const el = bodyEl.querySelector('#' + STYLE_PREFIX + '-summary');
+        if (el) el.innerHTML = `<button class="${STYLE_PREFIX}-btn ${STYLE_PREFIX}-btn-secondary" style="width:100%;" onclick="window.__siapFiller.reset()">Mulai Lagi</button>`;
+    }
+
     // ============ FULL FLOW ============
     async function runFlow(excelFile, dryRun) {
         renderProgress();
         state.running = true;
+        state.cancelRequested = false;
+
+        // Halaman harus masih di sub-pemeriksaan yang sama dgn overlay ini.
+        const curId = extractSubId();
+        if (!curId || String(curId).toUpperCase() !== String(state.subId).toUpperCase()) {
+            throw new Error('Halaman SIAP sudah pindah ke pemeriksaan lain. Tutup overlay ini, lalu klik bookmarklet lagi di halaman Prosedur pemeriksaan yang dituju.');
+        }
 
         // 1. Capture token + userId
         setStatusBanner('Capture token autentikasi dari live page...', 'info');
@@ -722,10 +1090,23 @@
         } catch(e) {}
 
         // 2. Parse Excel
+        const isKinerja = state.mode === 'kinerja';
         setStatusBanner('Parse Excel...', 'info');
-        appendLog('▶ Parse Excel sheet "' + state.sheetName + '"', 'info');
-        state.excelData = await parseExcel(excelFile, state.sheetName, state.excelConfig);
+        appendLog('▶ Parse Excel sheet "' + state.sheetName + '" (PKP ' + (isKinerja ? 'Kinerja' : 'LK') + ')', 'info');
+        state.excelData = await parseExcel(excelFile, state.sheetName, state.excelConfig, state.mode);
         appendLog(`  ${state.excelData.length} row data ter-parse`, 'info');
+        if (!state.excelData.length) {
+            const msg = state.excelData.hint === 'kinerja'
+                ? 'File ini format PKP Kinerja, sedangkan Jenis PKP = LK. Klik Mulai Lagi, lalu pilih Jenis PKP: Kinerja (dan pastikan file-nya memang untuk pemeriksaan ini).'
+                : state.excelData.hint === 'lk'
+                ? 'File ini format PKP LK, sedangkan Jenis PKP = Kinerja. Klik Mulai Lagi, lalu pilih Jenis PKP: LK (dan pastikan file-nya memang untuk pemeriksaan ini).'
+                : 'Tidak ada baris berisi hasil. Klik Mulai Lagi, lalu cek sheet, Jenis PKP, dan kolom Hasil.';
+            appendLog('  ⚠ ' + msg, 'stopped');
+            setStatusBanner(msg, 'err');
+            renderRetry();
+            state.running = false;
+            return;
+        }
 
         // 3. Fetch prosedur list
         setStatusBanner('Fetch prosedur list dari SIAP...', 'info');
@@ -733,7 +1114,8 @@
         const pdata = await apiGet(`/api/subpemeriksaan/prosedur/bundle/data/${state.subId}`);
         if (!pdata.success || !pdata.data) throw new Error('Fetch prosedur gagal: ' + JSON.stringify(pdata.error || pdata));
         state.prosedurList = pdata.data.sort((a, b) => a.NoUrut - b.NoUrut).map(d => ({
-            no: d.Kode, id: d.Id, nama: d.Nama || ''
+            no: d.Kode, id: d.Id, nama: d.Nama || '',
+            parent: d.ParentProsedurId || null, akun: d.PemeriksaanAkunId || null
         }));
         appendLog(`  ${state.prosedurList.length} prosedur ter-load`, 'info');
 
@@ -766,22 +1148,72 @@
             if (skippedFilled > 0) extras.push(`${skippedFilled} sudah terisi`);
             appendLog(`  ${state.picStates.size} PIC, ${filteredList.length} akan diproses${extras.length ? ` (skip: ${extras.join(', ')})` : ''}`, 'ok');
         } catch(e) {
-            appendLog('  ⚠ Pre-filter gagal: ' + e.message + ' — submit semua', 'skip');
+            // Dulu jatuh ke "submit semua" → opsi skip divalidasi/terisi ikut
+            // terabaikan & isian bisa tertimpa. Sekarang berhenti, tanpa kirim.
+            throw new Error('Gagal ambil status PIC dari SIAP (' + e.message + '). Tidak ada yang dikirim — klik Mulai Lagi untuk coba lagi.');
         }
-
-        // 6. Match Excel ↔ prosedur
-        const matchResult = matchProsedur(filteredList, state.excelData);
-        state.submissions = matchResult.submissions;
-        state.skipped = matchResult.skipped;
-        appendLog(`▶ Match: ${state.submissions.length} submission siap, ${state.skipped.length} skipped`, 'info');
-
-        if (!state.submissions.length) {
-            setStatusBanner('Tidak ada submission valid. Cek format Excel & nomor prosedur.', 'err');
+        if (!state.picStates.size) {
+            const msg = `NIP ${state.auditor.nip} tidak terdaftar sebagai PIC di pemeriksaan ini. Tidak ada yang dikirim — cek NIP, lalu Mulai Lagi.`;
+            appendLog('  ⚠ ' + msg, 'stopped');
+            setStatusBanner(escapeHtml(msg), 'err');
+            renderRetry();
+            state.running = false;
+            return;
+        }
+        if (!filteredList.length) {
+            const msg = 'Semua prosedur PIC kamu di-skip (sudah divalidasi/terisi sesuai opsi). Tidak ada yang dikirim.';
+            appendLog('  ' + msg, 'stopped');
+            setStatusBanner(msg, 'warn');
+            renderRetry();
             state.running = false;
             return;
         }
 
-        // 7. Submit loop
+        // Peran asli dari data PIC SIAP — hanya mode Kinerja (format diverifikasi
+        // live di exam Kinerja) & hanya kalau peran + level dua-duanya ada.
+        // Mode LK tetap persis v1.2.3: Anggota Tim / 6.
+        if (isKinerja && state.picPeran && state.picPeran.peran && state.picPeran.peranLvl) {
+            const beda = state.picPeran.peran !== state.auditor.peran || state.picPeran.peranLvl !== state.auditor.peranLvl;
+            state.auditor.peran = state.picPeran.peran;
+            state.auditor.peranLvl = state.picPeran.peranLvl;
+            appendLog(`  Peran: ${state.auditor.peran} (lvl ${state.auditor.peranLvl}) — dari data PIC${beda ? ' (beda dari default Anggota Tim/6)' : ''}`, beda ? 'skip' : 'info');
+        }
+
+        // 6. Match Excel ↔ prosedur
+        let matchResult;
+        if (isKinerja) {
+            setStatusBanner('Kinerja: ambil kode KKP dari SIAP...', 'info');
+            appendLog('▶ Kinerja: rekonstruksi kode KKP (Pertanyaan-Kriteria) dari SIAP', 'info');
+            const ks = await attachKinerjaKeys(filteredList, m => setStatusBanner('Kinerja: ' + m, 'info'));
+            appendLog(`  ${ks.kriteriaOk}/${ks.kriteria} kriteria, ${ks.prosedurOk}/${filteredList.length} prosedur dapat kode KKP`,
+                ks.prosedurOk === filteredList.length ? 'ok' : 'skip');
+            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria gagal diambil: ${ks.firstErr}`, 'skip');
+            matchResult = matchKinerja(filteredList, state.excelData, state.prosedurList);
+            const webEx = [...new Set(filteredList.map(p => p.kkp).filter(Boolean))].slice(0, 3).join(', ');
+            const xlEx = [...new Set(state.excelData.map(d => normKkp(d.no)).filter(Boolean))].slice(0, 3).join(', ');
+            appendLog(`  Contoh KKP — SIAP: ${webEx || '-'} | Excel: ${xlEx || '-'}`, 'info');
+        } else {
+            matchResult = matchProsedur(filteredList, state.excelData);
+        }
+        state.submissions = matchResult.submissions;
+        state.skipped = matchResult.skipped;
+        appendLog(`▶ Match: ${state.submissions.length} submission siap, ${state.skipped.length} skipped`, 'info');
+        if (isKinerja) {
+            state.skipped.slice(0, 5).forEach(s => appendLog(`  skip ${s.no}: ${s.reason}`, 'skip'));
+            const diff = state.submissions.filter(s => s.textDiff);
+            if (diff.length) {
+                appendLog(`  ⚠ ${diff.length} pasangan teks langkahnya sedikit beda antara Excel & SIAP — cek: ${diff.slice(0, 5).map(s => s.no).join(', ')}${diff.length > 5 ? ', …' : ''}`, 'skip');
+            }
+        }
+
+        if (!state.submissions.length) {
+            setStatusBanner('Tidak ada submission valid. Cek Jenis PKP, format Excel & nomor prosedur.', 'err');
+            renderRetry();
+            state.running = false;
+            return;
+        }
+
+        // 7. Submit loop (runFiller juga cek state.cancelRequested tiap iterasi)
         setStatusBanner(`${dryRun ? 'DRY-RUN' : 'SUBMIT'} ${state.submissions.length} prosedur...`, 'info');
         const summary = await runFiller(state.submissions, state.auditor, (cur, total, no, status, type) => {
             const pct = Math.round((cur / total) * 100);
@@ -797,11 +1229,15 @@
 
     function renderSummary(s) {
         let bannerLevel = 'ok', bannerText = '✓ Selesai!';
-        if (s.stoppedEarly) { bannerLevel = 'err'; bannerText = '✗ Dihentikan otomatis'; }
+        if (s.cancelled) { bannerLevel = 'warn'; bannerText = '⏹ Dihentikan user — sisa prosedur tidak dikirim'; }
+        else if (s.stoppedEarly) { bannerLevel = 'err'; bannerText = '✗ Dihentikan otomatis'; }
         else if (s.failed > 0 && s.success === 0) { bannerLevel = 'err'; bannerText = '✗ Gagal'; }
-        else if (s.failed > 0) { bannerLevel = 'warn'; bannerText = '⚠ Selesai dengan error'; }
+        else if (s.failed > 0 || s.uncertain > 0) { bannerLevel = 'warn'; bannerText = '⚠ Selesai dengan error'; }
 
-        setStatusBanner(bannerText + (s.stoppedEarly ? `<br><span style="font-size:11px;">Error terakhir: ${s.lastError}</span>` : ''), bannerLevel);
+        let extra = '';
+        if (s.stoppedEarly) extra += `<br><span style="font-size:11px;">Error terakhir: ${escapeHtml(s.lastError)}</span>`;
+        if (s.uncertain > 0) extra += `<br><span style="font-size:11px;">${s.uncertain} prosedur timeout — mungkin sudah tersimpan, cek di SIAP: ${escapeHtml(s.uncertainList.slice(0, 5).join(', '))}${s.uncertain > 5 ? ', …' : ''}</span>`;
+        setStatusBanner(bannerText + extra, bannerLevel);
 
         const sumEl = bodyEl.querySelector('#' + STYLE_PREFIX + '-summary');
         sumEl.innerHTML = `
@@ -824,7 +1260,7 @@
                 </div>
             </div>
             <div style="text-align:center;font-size:11px;color:#94a3b8;margin-bottom:12px;">
-                Auditor: <strong>${state.auditor.nama}</strong> (${state.auditor.nip})
+                Auditor: <strong>${escapeHtml(state.auditor.nama)}</strong> (${escapeHtml(state.auditor.nip)})
                 ${state.prefilterStats ? `<br>Pre-filter: <span style="color:#059669;font-weight:600;">${state.prefilterStats.pic_count} PIC → ${state.prefilterStats.filtered_to} diproses</span>${state.prefilterStats.skipped_validated > 0 ? ` (skip ${state.prefilterStats.skipped_validated} validated)` : ''}${state.prefilterStats.skipped_filled > 0 ? ` (skip ${state.prefilterStats.skipped_filled} filled)` : ''}` : ''}
             </div>
             <div style="display:flex;gap:8px;">
@@ -841,12 +1277,19 @@
         reset: () => {
             state.token = null; state.userId = null; state.auditor = null;
             state.excelData = null; state.prosedurList = null;
-            state.picStates = null; state.prefilterStats = null;
+            state.picStates = null; state.prefilterStats = null; state.picPeran = null;
             state.submissions = null; state.skipped = []; state.running = false;
             renderStep1();
         },
+        destroy: () => {
+            overlay.remove();
+            styleEl.remove();
+            try { delete window.__siapFiller; } catch (e) { window.__siapFiller = undefined; }
+        },
         state: state,
         version: VERSION,
+        // Fungsi murni buat pengujian (tidak dipakai UI).
+        _t: { parseExcel, normKkp, normStep, matchKinerja, matchProsedur, attachKinerjaKeys, formatHasilHtml },
     };
 
     // Initial render
