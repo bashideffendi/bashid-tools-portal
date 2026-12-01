@@ -147,165 +147,301 @@
     </style>
 </head>
 <body>
-    <!-- Gerbang masuk = landing layar terbelah: panel indigo (penjelasan) di kiri, login kode OTP (server login Tempe, akun sama) di kanan. -->
+    <!-- Gerbang masuk = landing: judul + login kode OTP (server login Tempe, akun sama) di kiri, cuplikan panel beranimasi di kanan. -->
     <style>
         html.tg-kunci, html.tg-kunci body { overflow: hidden; }
-        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; background: var(--bg); color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+        #auth-gate { position: fixed; inset: 0; z-index: 99999; overflow-y: auto; color: var(--ink-2); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; background: linear-gradient(180deg, #F8F9FF 0%, #EEF0FE 60%, #E8EAFD 100%); }
         #auth-gate * { box-sizing: border-box; }
         #auth-gate button, #auth-gate input { font: inherit; color: inherit; }
-        #auth-gate .tg-split { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+        #auth-gate .tg-bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        #auth-gate .tg-bg::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(60,76,220,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(60,76,220,.07) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(900px 620px at 72% 38%, #000 20%, transparent 75%); mask-image: radial-gradient(900px 620px at 72% 38%, #000 20%, transparent 75%); }
+        #auth-gate .tg-bg::after { content: ""; position: absolute; width: 760px; height: 760px; right: -120px; top: -120px; border-radius: 50%; background: radial-gradient(circle at 40% 45%, rgba(60,76,220,.20), rgba(124,92,240,.10) 40%, transparent 68%); filter: blur(10px); }
+        #auth-gate .tg-wrap { position: relative; max-width: 1240px; margin: 0 auto; padding: 22px 40px 28px; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
 
-        /* Panel kiri: indigo */
-        #auth-gate .tg-brand { position: relative; overflow: hidden; color: #fff; display: flex; flex-direction: column; padding: 40px clamp(32px, 5.5vw, 88px) 34px;
-            background: radial-gradient(820px 520px at -6% -10%, rgba(255,255,255,.16), transparent 60%), radial-gradient(640px 520px at 108% 112%, rgba(252,116,84,.30), transparent 60%), linear-gradient(158deg, #3C4CDC 0%, #3241C4 55%, #2A35A8 100%); }
-        #auth-gate .tg-brand::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(160deg, #000 10%, transparent 75%); mask-image: linear-gradient(160deg, #000 10%, transparent 75%); pointer-events: none; }
-        #auth-gate .tg-brand > * { position: relative; }
+        /* Navigasi */
+        #auth-gate .tg-nav { display: flex; align-items: center; justify-content: space-between; }
         #auth-gate .tg-lockup { display: flex; align-items: center; gap: 14px; }
-        #auth-gate .tg-lockup img { height: 38px; width: auto; display: block; }
-        #auth-gate .tg-lockup .sep { width: 1px; height: 26px; background: rgba(255,255,255,.35); }
-        #auth-gate .tg-lockup .nm { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: #fff; white-space: nowrap; }
-        #auth-gate .tg-main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 48px 0 40px; max-width: 600px; }
-        #auth-gate .tg-main h1 { text-wrap: balance; margin: 0 0 18px; font-size: 44px; line-height: 1.08; letter-spacing: -.035em; font-weight: 800; color: #fff; }
-        #auth-gate .tg-main h1 em { font-style: normal; color: #C9CFFF; }
-        #auth-gate .tg-main > p { text-wrap: pretty; margin: 0; font-size: 16.5px; line-height: 1.65; color: rgba(255,255,255,.82); }
-        #auth-gate .tg-pts { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        #auth-gate .tg-pts li { display: flex; gap: 12px; padding: 14px 15px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
-        #auth-gate .tg-pts .fi { flex: none; width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.14); color: #fff; display: flex; align-items: center; justify-content: center; }
-        #auth-gate .tg-pts b { display: block; font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 1px; }
-        #auth-gate .tg-pts li > div > span { display: block; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.74); }
-        #auth-gate .tg-foot { margin: 0; font-size: 12px; color: rgba(255,255,255,.6); }
+        #auth-gate .tg-lockup img { height: 34px; width: auto; display: block; }
+        #auth-gate .tg-lockup .sep { width: 1px; height: 24px; background: #C9CEF2; }
+        #auth-gate .tg-lockup .nm { font-weight: 800; font-size: 17px; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+        #auth-gate .tg-ver { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); background: rgba(255,255,255,.75); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
 
-        /* Panel kanan: kartu masuk */
-        #auth-gate .tg-side { display: flex; align-items: center; justify-content: center; padding: 40px 32px; background: radial-gradient(700px 460px at 100% 0%, rgba(60,76,220,.10), transparent 60%), var(--bg); }
-        #auth-gate .tg-card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 32px 32px 28px; box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 30px 60px -34px rgba(60,76,220,.55); }
+        /* Hero */
+        #auth-gate .tg-hero { flex: 1; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 56px; align-items: center; padding: 26px 0 10px; }
+        #auth-gate .tg-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; background: rgba(255,255,255,.8); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+        #auth-gate .tg-badge b { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; }
+        #auth-gate h1 { text-wrap: balance; margin: 0 0 14px; font-size: 46px; line-height: 1.06; letter-spacing: -.04em; font-weight: 800; color: var(--ink); }
+        #auth-gate h1 em { font-style: normal; color: var(--brand); }
+        #auth-gate .tg-lead { text-wrap: pretty; margin: 0 0 24px; font-size: 16px; line-height: 1.65; color: var(--muted); max-width: 470px; }
+
+        /* Kartu masuk */
+        #auth-gate .tg-card { max-width: 430px; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 20px; padding: 24px 24px 20px; box-shadow: 0 1px 2px rgba(21,23,27,.04), 0 24px 50px -32px rgba(60,76,220,.55); backdrop-filter: blur(6px); }
         #auth-gate.tg-cek .tg-form > * { visibility: hidden; }
-        #auth-gate .tg-kicker { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--brand); margin-bottom: 10px; }
-        #auth-gate .tg-card h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.25; letter-spacing: -.02em; font-weight: 700; color: var(--ink); }
-        #auth-gate .tg-sub { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 0 0 22px; }
-        #auth-gate label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; cursor: pointer; }
-        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 16px; background: #fff; border: 1.5px solid #C9CEF2; border-radius: 12px; transition: border-color .15s; cursor: text; }
-        #auth-gate .tg-field.focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(60,76,220,.20); }
+        #auth-gate .tg-kicker { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--brand); margin-bottom: 6px; }
+        #auth-gate .tg-card h2 { margin: 0 0 4px; font-size: 19px; line-height: 1.3; letter-spacing: -.015em; font-weight: 700; color: var(--ink); }
+        #auth-gate .tg-sub { font-size: 13.5px; line-height: 1.55; color: var(--muted); margin: 0 0 16px; }
+        #auth-gate label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 7px; cursor: pointer; }
+        #auth-gate .tg-field { display: flex; align-items: center; gap: 11px; height: 50px; padding: 0 16px; background: #fff; border: 1.5px solid #C9CEF2; border-radius: 12px; transition: border-color .15s, box-shadow .15s; cursor: text; }
+        #auth-gate .tg-field.focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(60,76,220,.16); }
         #auth-gate .tg-field input { flex: 1; align-self: stretch; border: none; outline: none; background: transparent; font-size: 14.5px; color: var(--ink); min-width: 0; padding: 0; }
         #auth-gate .tg-field input#tg-otp { font-family: 'JetBrains Mono', monospace; font-size: 16px; letter-spacing: .45em; font-variant-numeric: tabular-nums lining-nums; }
         #auth-gate .tg-ok { display: none; align-items: center; color: var(--brand); }
         #auth-gate .tg-ok.on { display: flex; }
         #auth-gate .tg-hint { height: 0; overflow: hidden; opacity: 0; transition: height .2s, opacity .2s; font-size: 12px; color: #a23b33; }
         #auth-gate .tg-hint.on { height: 22px; opacity: 1; margin-top: 8px; }
-        #auth-gate .tg-btn { width: 100%; height: 50px; margin-top: 14px; border: none; border-radius: 11px; background: var(--brand); color: #fff; font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s; box-shadow: 0 10px 22px -14px rgba(60,76,220,.9); }
+        #auth-gate .tg-btn { width: 100%; height: 48px; margin-top: 12px; border: none; border-radius: 11px; background: var(--brand); color: #fff; font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px; transition: background .15s, transform .15s; box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 12px 24px -14px rgba(60,76,220,.95); }
         #auth-gate .tg-btn:hover { background: var(--brand-d); }
+        #auth-gate .tg-btn:active { transform: translateY(1px); }
         #auth-gate .tg-btn:disabled { opacity: .55; cursor: default; }
-        #auth-gate .tg-msg { font-size: 13px; margin-top: 12px; line-height: 1.5; }
+        #auth-gate .tg-msg { font-size: 13px; margin-top: 10px; line-height: 1.5; }
         #auth-gate .tg-msg:empty { margin-top: 0; }
         #auth-gate .tg-msg.err { color: #a23b33; }
         #auth-gate .tg-msg.ok { color: var(--brand-d); }
         #auth-gate .tg-devotp { display: inline-block; font-family: 'JetBrains Mono', monospace; font-weight: 500; color: var(--brand-d); letter-spacing: .12em; }
-        #auth-gate .tg-lnk { background: none; border: 0; color: var(--muted); font-size: 13px; margin-top: 12px; padding: 4px 0; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
+        #auth-gate .tg-lnk { background: none; border: 0; color: var(--muted); font-size: 13px; margin-top: 10px; padding: 4px 0; cursor: pointer; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
         #auth-gate .tg-lnk:hover { color: var(--ink); }
-        #auth-gate .tg-warn { display: flex; gap: 10px; margin-top: 20px; padding: 12px 14px; border: 1px solid var(--warn-line); border-radius: 11px; background: var(--warn-bg); }
-        #auth-gate .tg-warn svg { flex: none; margin-top: 2px; }
-        #auth-gate .tg-warn p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--warn-ink); }
-        #auth-gate .tg-warn b { color: var(--warn-strong); font-weight: 700; }
+        #auth-gate .tg-warn { display: flex; gap: 9px; margin-top: 14px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+        #auth-gate .tg-warn svg { flex: none; margin-top: 1px; color: #C77C11; }
+        #auth-gate .tg-warn p { margin: 0; }
+        #auth-gate .tg-warn b { color: var(--ink); font-weight: 600; }
         #auth-gate .tg-hide { display: none !important; }
 
-        @media (max-width: 1100px) {
-            #auth-gate .tg-main h1 { font-size: 38px; }
-            #auth-gate .tg-pts { grid-template-columns: 1fr; }
+        /* Panggung cuplikan */
+        #auth-gate .tg-stage { position: relative; height: 560px; }
+        #auth-gate .win { position: absolute; z-index: 2; right: 0; top: 18px; width: 84%; border-radius: 16px; background: #fff; border: 1px solid #D9DCF5; overflow: hidden; box-shadow: 0 50px 90px -40px rgba(30,40,130,.45), 0 18px 36px -24px rgba(30,40,130,.25); transform: perspective(2200px) rotateY(-9deg) rotateX(3deg); transform-origin: 70% 50%; }
+        #auth-gate .win-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; background: #F6F7FD; border-bottom: 1px solid #ECEEFB; }
+        #auth-gate .win-bar i { width: 10px; height: 10px; border-radius: 50%; background: #DDE0F1; display: block; }
+        #auth-gate .win-url { margin-left: 10px; height: 22px; flex: 0 1 300px; border-radius: 7px; background: #fff; border: 1px solid #ECEEFB; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--faint); display: flex; align-items: center; gap: 6px; padding: 0 9px; white-space: nowrap; overflow: hidden; }
+        #auth-gate .win-tag { margin-left: auto; font-size: 10.5px; font-weight: 600; color: #93570A; background: #FFF8EB; border: 1px solid #F3D19A; border-radius: 5px; padding: 0 7px; }
+        #auth-gate .win-body { position: relative; height: 470px; background: #F3F5FB; overflow: hidden; }
+        #auth-gate .sk { position: absolute; inset: 0; padding: 18px 20px; filter: blur(1.2px); opacity: .9; }
+        #auth-gate .sk .h { height: 12px; width: 32%; border-radius: 6px; background: #D6DAEC; margin-bottom: 16px; }
+        #auth-gate .sk .r { height: 30px; border-radius: 8px; background: #fff; border: 1px solid #E6E9F4; margin-bottom: 8px; }
+        #auth-gate .sk::after { content: ""; position: absolute; inset: 0; background: rgba(21,26,60,.28); }
+        #auth-gate .pn { position: absolute; left: 50%; top: 50%; width: 80%; transform: translate(-50%, -50%); background: #fff; border-radius: 14px; box-shadow: 0 30px 60px -20px rgba(15,20,60,.5); padding: 16px 16px 14px; }
+        #auth-gate .pn-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+        #auth-gate .pn-h b { font-size: 13.5px; color: var(--ink); }
+        #auth-gate .pn-h span { font-size: 10.5px; color: var(--faint); font-family: 'JetBrains Mono', monospace; }
+        #auth-gate .pn-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+        #auth-gate .pn-st { font-size: 11.5px; border-radius: 8px; padding: 6px 10px; margin-bottom: 9px; color: #3241C4; background: #EEF0FE; border: 1px solid #DDE1FC; transition: background .3s, color .3s, border-color .3s; }
+        #auth-gate .pn-st.done { color: #11643F; background: #E3F6EC; border-color: #BFE8D2; }
+        #auth-gate .pn-prog { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+        #auth-gate .pn-prog b { color: var(--brand); }
+        #auth-gate .pn-track { height: 6px; border-radius: 99px; background: #ECEEFB; overflow: hidden; margin-bottom: 9px; }
+        #auth-gate .pn-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #3C4CDC, #7C5CF0); transition: width .35s ease; }
+        #auth-gate .pn-log { height: 128px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #111735; border-radius: 9px; padding: 8px 11px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; line-height: 1.7; color: #C9CEE8; white-space: nowrap; }
+        #auth-gate .pn-log div { animation: tg-line .3s ease both; }
+        #auth-gate .pn-log .i { color: #8FA2FF; }
+        #auth-gate .pn-log .o { color: #6EE7A8; }
+        #auth-gate .pn-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 9px; }
+        #auth-gate .pn-stats div { border-radius: 8px; padding: 6px 4px; text-align: center; }
+        #auth-gate .pn-stats b { display: block; font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+        #auth-gate .pn-stats span { font-size: 8.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+        #auth-gate .s1 { background: #E3F6EC; color: #11643F; } #auth-gate .s2 { background: #FDE8E8; color: #9B2C2C; } #auth-gate .s3 { background: #FEF3D7; color: #8A5A0B; } #auth-gate .s4 { background: #EEF0F6; color: #4A5068; }
+
+        #auth-gate .xls { position: absolute; z-index: 1; left: -30px; top: 150px; width: 330px; background: #fff; border: 1px solid #D9DCF5; border-radius: 14px; box-shadow: 0 30px 60px -28px rgba(30,40,130,.5); overflow: hidden; transform: rotate(-5deg); }
+        #auth-gate .xls-h { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #ECEEFB; font-size: 11.5px; font-weight: 600; color: var(--ink); }
+        #auth-gate .xls-h .ic { width: 18px; height: 18px; border-radius: 5px; background: #1F7A55; color: #fff; display: flex; align-items: center; justify-content: center; }
+        #auth-gate .xls-h small { margin-left: auto; font-weight: 500; color: var(--faint); font-size: 10.5px; }
+        #auth-gate .xls table { width: 100%; border-collapse: collapse; font-size: 10.5px; table-layout: fixed; }
+        #auth-gate .xls th { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--faint); background: #F7F8FD; padding: 4px 8px; text-align: left; border-bottom: 1px solid #ECEEFB; }
+        #auth-gate .xls td { padding: 6px 8px; border-bottom: 1px solid #F1F2FA; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .25s, color .25s; }
+        #auth-gate .xls td.k { font-family: 'JetBrains Mono', monospace; color: var(--brand); }
+        #auth-gate .xls tr.on td { background: #EEF0FE; }
+        #auth-gate .xls tr.ok td.k::after { content: " ✓"; color: #1F7A55; font-weight: 700; font-family: 'Plus Jakarta Sans', sans-serif; }
+        #auth-gate .chip { position: absolute; z-index: 3; right: -14px; bottom: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #BFE8D2; color: #11643F; font-size: 12.5px; font-weight: 700; box-shadow: 0 18px 30px -18px rgba(17,100,63,.6); opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .4s, transform .4s; }
+        #auth-gate .chip.on { opacity: 1; transform: none; }
+
+        /* Fitur */
+        #auth-gate .tg-pts { list-style: none; margin: 30px 0 0; padding: 18px 0 0; border-top: 1px solid rgba(60,76,220,.14); display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+        #auth-gate .tg-pts li { display: flex; gap: 11px; }
+        #auth-gate .tg-pts .fi { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #fff; border: 1px solid var(--line); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+        #auth-gate .tg-pts b { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+        #auth-gate .tg-pts li > div > span { display: block; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+        #auth-gate .tg-foot { margin: 18px 0 0; font-size: 12px; color: var(--faint); }
+
+        /* Gerak masuk */
+        @keyframes tg-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @keyframes tg-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+        @keyframes tg-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        #auth-gate .a1, #auth-gate .a2, #auth-gate .a3, #auth-gate .a4 { animation: tg-up .7s cubic-bezier(.2,.7,.2,1) both; }
+        #auth-gate .a2 { animation-delay: .08s; } #auth-gate .a3 { animation-delay: .16s; } #auth-gate .a4 { animation-delay: .24s; }
+        #auth-gate .tg-stage { animation: tg-in .9s cubic-bezier(.2,.7,.2,1) .15s both; }
+        @media (prefers-reduced-motion: reduce) { #auth-gate .a1, #auth-gate .a2, #auth-gate .a3, #auth-gate .a4, #auth-gate .tg-stage, #auth-gate .pn-log div { animation: none; } #auth-gate .pn-fill, #auth-gate .chip { transition: none; } }
+
+        @media (max-width: 1180px) {
+            #auth-gate h1 { font-size: 40px; }
+            #auth-gate .tg-hero { gap: 40px; }
+            #auth-gate .tg-pts { grid-template-columns: repeat(2, 1fr); }
         }
-        @media (max-width: 880px) {
-            #auth-gate .tg-split { grid-template-columns: minmax(0, 1fr); }
-            #auth-gate .tg-brand { padding: 26px 22px 28px; }
-            #auth-gate .tg-main { padding: 34px 0 0; }
-            #auth-gate .tg-main h1 { font-size: 34px; }
-            #auth-gate .tg-pts { grid-template-columns: 1fr 1fr; margin-top: 26px; }
-            #auth-gate .tg-foot { margin-top: 26px; }
-            #auth-gate .tg-side { padding: 28px 20px 40px; }
+        @media (max-width: 960px) {
+            #auth-gate .tg-wrap { padding: 18px 20px 28px; }
+            #auth-gate .tg-hero { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 30px; }
+            #auth-gate .tg-card { max-width: none; }
+            #auth-gate .tg-stage { height: auto; }
+            #auth-gate .win { position: relative; width: 100%; top: 0; transform: none; }
+            #auth-gate .win-body { height: 430px; }
+            #auth-gate .xls, #auth-gate .chip { display: none; }
+            #auth-gate .tg-bg::after { right: -300px; top: 200px; }
         }
         @media (max-width: 600px) {
-            #auth-gate .tg-brand { padding: 20px 16px 24px; }
-            #auth-gate .tg-lockup { gap: 12px; }
-            #auth-gate .tg-lockup img { height: 30px; }
-            #auth-gate .tg-lockup .nm { font-size: 16px; }
-            #auth-gate .tg-main { padding-top: 28px; }
-            #auth-gate .tg-main h1 { font-size: 29px; }
-            #auth-gate .tg-main > p { font-size: 15px; }
-            #auth-gate .tg-pts { grid-template-columns: 1fr; gap: 10px; }
-            #auth-gate .tg-pts li { padding: 12px 13px; }
-            #auth-gate .tg-side { padding: 22px 16px 32px; }
-            #auth-gate .tg-card { padding: 24px 20px 22px; border-radius: 18px; }
+            #auth-gate .tg-wrap { padding: 16px 16px 26px; }
+            #auth-gate .tg-lockup { gap: 10px; }
+            #auth-gate .tg-lockup img { height: 28px; }
+            #auth-gate .tg-lockup .nm { font-size: 15.5px; }
+            #auth-gate .tg-ver { display: none; }
+            #auth-gate h1 { font-size: 31px; }
+            #auth-gate .tg-lead { font-size: 15px; }
+            #auth-gate .tg-card { padding: 20px 18px 18px; }
+            #auth-gate .win-url { display: none; }
+            #auth-gate .win-body { height: 400px; }
+            #auth-gate .pn { width: 92%; padding: 13px 12px 12px; }
+            #auth-gate .pn-log { font-size: 9.5px; height: 118px; }
+            #auth-gate .tg-pts { grid-template-columns: 1fr; gap: 14px; }
         }
     </style>
     <div id="auth-gate" class="tg-cek" role="dialog" aria-modal="true" aria-labelledby="tg-judul">
-      <div class="tg-split">
-        <section class="tg-brand">
+      <div class="tg-bg" aria-hidden="true"></div>
+      <div class="tg-wrap">
+        <nav class="tg-nav">
           <div class="tg-lockup">
-            <img src="static/siap-pkp-filler/logo-siap-white.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
+            <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
             <span class="sep" aria-hidden="true"></span>
             <span class="nm">SIAP PKP Filler</span>
           </div>
-          <div class="tg-main">
-            <h1 id="tg-judul">Isi Hasil Pengujian SIAP <em>Langsung dari Excel PKP</em></h1>
-            <p>Bookmarklet untuk mengisi kolom Hasil Pengujian di SIAP dari berkas Excel Program Kerja Perseorangan (PKP). Berlaku untuk pemeriksaan laporan keuangan (LK) dan pemeriksaan kinerja.</p>
-            <ul class="tg-pts">
-              <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div><b>PKP LK dan Kinerja</b><span>Dicocokkan lewat kode prosedur, atau No. KKP dan nomor langkah.</span></div></li>
-              <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><div><b>Tidak Menebak</b><span>Baris yang pasangannya tidak pasti dilewati, tidak dikirim ke prosedur lain.</span></div></li>
-              <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h11M4 15h7"/><path d="m16 13 2.5 2.5L23 11"/></svg></span><div><b>Dry-run Sebelum Mengisi</b><span>Simulasi untuk melihat data yang akan dikirim tanpa mengubah SIAP.</span></div></li>
-              <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Data Tetap di Browser</b><span>Berkas Excel dibaca di browser dan dikirim langsung ke SIAP.</span></div></li>
-            </ul>
-          </div>
-          <p class="tg-foot">SIAP PKP Filler v1.3.1 oleh Bashid Effendi. Alat bantu pribadi, bukan aplikasi resmi BPK.</p>
-        </section>
+          <span class="tg-ver">v1.3.1</span>
+        </nav>
 
-        <section class="tg-side">
-          <div class="tg-card">
-            <div class="tg-form">
-              <div id="tg-step1">
-                <div class="tg-kicker">Kode Sekali Pakai</div>
-                <h2>Masuk dengan Email Dinas</h2>
-                <p class="tg-sub">Kode akan dikirim ke email @bpk.go.id Anda.</p>
-                <label for="tg-email">Email Dinas BPK</label>
-                <div class="tg-field" id="tg-field">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                  <input id="tg-email" type="email" placeholder="nama@bpk.go.id" autocomplete="username">
-                  <span class="tg-ok" id="tg-ok" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div class="tg-hero">
+          <section>
+            <div class="tg-badge a1"><b>Baru</b>PKP Kinerja kini didukung</div>
+            <h1 id="tg-judul" class="a2">Isi Hasil Pengujian SIAP <em>Langsung dari Excel PKP</em></h1>
+            <p class="tg-lead a3">Bookmarklet yang membaca berkas Excel Program Kerja Perseorangan (PKP) lalu mengisi kolom Hasil Pengujian di SIAP. Untuk pemeriksaan laporan keuangan (LK) dan kinerja.</p>
+
+            <div class="tg-card a4">
+              <div class="tg-form">
+                <div id="tg-step1">
+                  <div class="tg-kicker">Kode Sekali Pakai</div>
+                  <h2>Masuk dengan Email Dinas</h2>
+                  <p class="tg-sub">Kode akan dikirim ke email @bpk.go.id Anda.</p>
+                  <label for="tg-email">Email Dinas BPK</label>
+                  <div class="tg-field" id="tg-field">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                    <input id="tg-email" type="email" placeholder="nama@bpk.go.id" autocomplete="username">
+                    <span class="tg-ok" id="tg-ok" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+                  </div>
+                  <div class="tg-hint" id="tg-hint">Gunakan email dengan domain @bpk.go.id.</div>
+                  <button class="tg-btn" id="tg-req" type="button"><span id="tg-reqt">Kirim Kode</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                  <button class="tg-lnk tg-hide" id="tg-toMaster" type="button">Masuk dengan Kata Kunci Admin</button>
                 </div>
-                <div class="tg-hint" id="tg-hint">Gunakan email dengan domain @bpk.go.id.</div>
-                <button class="tg-btn" id="tg-req" type="button"><span id="tg-reqt">Kirim Kode</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-                <button class="tg-lnk tg-hide" id="tg-toMaster" type="button">Masuk dengan Kata Kunci Admin</button>
-              </div>
-              <div id="tg-step2" class="tg-hide">
-                <div class="tg-kicker">Kode 6 Digit</div>
-                <h2>Periksa Email Anda</h2>
-                <p class="tg-sub">Kode dikirim ke <b id="tg-emShow" style="color:var(--ink)"></b>. Pengiriman dapat memakan waktu hingga 30 detik.</p>
-                <label for="tg-otp">Kode 6 Digit</label>
-                <div class="tg-field" id="tg-field2">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  <input id="tg-otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
+                <div id="tg-step2" class="tg-hide">
+                  <div class="tg-kicker">Kode 6 Digit</div>
+                  <h2>Periksa Email Anda</h2>
+                  <p class="tg-sub">Kode dikirim ke <b id="tg-emShow" style="color:var(--ink)"></b>. Pengiriman dapat memakan waktu hingga 30 detik.</p>
+                  <label for="tg-otp">Kode 6 Digit</label>
+                  <div class="tg-field" id="tg-field2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <input id="tg-otp" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">
+                  </div>
+                  <button class="tg-btn" id="tg-ver" type="button"><span id="tg-vert">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                  <button class="tg-lnk" id="tg-back" type="button">Ganti Email</button>
                 </div>
-                <button class="tg-btn" id="tg-ver" type="button"><span id="tg-vert">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-                <button class="tg-lnk" id="tg-back" type="button">Ganti Email</button>
-              </div>
-              <div id="tg-step3" class="tg-hide">
-                <div class="tg-kicker">Kata Kunci Admin</div>
-                <h2>Masuk Cepat</h2>
-                <p class="tg-sub">Khusus admin, masuk tanpa kode email.</p>
-                <label for="tg-mkey">Kata Kunci</label>
-                <div class="tg-field" id="tg-field3">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  <input id="tg-mkey" type="password" placeholder="••••••••" autocomplete="current-password">
+                <div id="tg-step3" class="tg-hide">
+                  <div class="tg-kicker">Kata Kunci Admin</div>
+                  <h2>Masuk Cepat</h2>
+                  <p class="tg-sub">Khusus admin, masuk tanpa kode email.</p>
+                  <label for="tg-mkey">Kata Kunci</label>
+                  <div class="tg-field" id="tg-field3">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AAB0BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <input id="tg-mkey" type="password" placeholder="••••••••" autocomplete="current-password">
+                  </div>
+                  <button class="tg-btn" id="tg-mgo" type="button"><span id="tg-mgot">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+                  <button class="tg-lnk" id="tg-mback" type="button">Masuk dengan Email dan Kode</button>
                 </div>
-                <button class="tg-btn" id="tg-mgo" type="button"><span id="tg-mgot">Masuk</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
-                <button class="tg-lnk" id="tg-mback" type="button">Masuk dengan Email dan Kode</button>
-              </div>
-              <div class="tg-msg" id="tg-msg" role="status" aria-live="polite"></div>
-              <div class="tg-warn" id="tg-warn">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#C77C11" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.7 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                <p><b>Khusus pemeriksa BPK.</b> Hanya email dinas @bpk.go.id yang terdaftar di direktori pegawai yang dapat masuk. Akun sama dengan Tempe.</p>
+                <div class="tg-msg" id="tg-msg" role="status" aria-live="polite"></div>
+                <div class="tg-warn" id="tg-warn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/></svg>
+                  <p><b>Khusus pemeriksa BPK.</b> Hanya email dinas @bpk.go.id yang terdaftar di direktori pegawai yang dapat masuk. Akun sama dengan Tempe.</p>
+                </div>
               </div>
             </div>
+          </section>
+
+          <div class="tg-stage" aria-hidden="true">
+            <div class="win">
+              <div class="win-bar"><i></i><i></i><i></i><span class="win-url"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>siap.bpk.go.id/pemeriksaan/…/prosedur</span><span class="win-tag">Ilustrasi</span></div>
+              <div class="win-body">
+                <div class="sk"><div class="h"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div></div>
+                <div class="pn">
+                  <div class="pn-h"><b>SIAP PKP Filler</b><span>v1.3.1</span></div>
+                  <div class="pn-lbl">Step 2 · Submit Progress</div>
+                  <div class="pn-st" id="tgd-st">Mengirim ke SIAP…</div>
+                  <div class="pn-prog"><span id="tgd-n">0 / 12</span><b id="tgd-p">0%</b></div>
+                  <div class="pn-track"><div class="pn-fill" id="tgd-f"></div></div>
+                  <div class="pn-log" id="tgd-log"><div class="i">▶ Kinerja: rekonstruksi kode KKP dari SIAP</div><div>  12/12 kriteria, 12/12 prosedur dapat kode KKP</div><div class="i">▶ Match: 12 submission siap</div></div>
+                  <div class="pn-stats"><div class="s1"><b id="tgd-ok">0</b><span>Berhasil</span></div><div class="s2"><b>0</b><span>Gagal</span></div><div class="s3"><b>0</b><span>Skip Izin</span></div><div class="s4"><b>0</b><span>No-Match</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="xls">
+              <div class="xls-h"><span class="ic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span>PKP Perseorangan.xlsx<small>Kinerja</small></div>
+              <table>
+                <colgroup><col style="width:28px"><col style="width:112px"><col></colgroup>
+                <thead><tr><th>A</th><th>E</th><th>G</th></tr></thead>
+                <tbody id="tgd-x">
+                  <tr><td>1</td><td class="k">B.1.1.1.3-K4</td><td>Tim telah memperoleh dokumen…</td></tr>
+                  <tr><td>1</td><td class="k">B.1.1.3.3-K1</td><td>Hasil penelaahan menunjukkan…</td></tr>
+                  <tr><td>1</td><td class="k">B.1.1.1.2-K2</td><td>Prosedur telah dilaksanakan…</td></tr>
+                  <tr><td>2</td><td class="k">B.1.1.1.2-K3</td><td>Berdasarkan wawancara dengan…</td></tr>
+                  <tr><td>1</td><td class="k">B.1.1.1.3-K3</td><td>Dokumen pendukung tersedia…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="chip" id="tgd-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>12 prosedur terisi</div>
           </div>
-        </section>
+        </div>
+
+        <ul class="tg-pts">
+          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div><b>PKP LK dan Kinerja</b><span>Dicocokkan lewat kode prosedur, atau No. KKP dan nomor langkah.</span></div></li>
+          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><div><b>Tidak Menebak</b><span>Baris yang pasangannya tidak pasti dilewati, tidak dikirim ke prosedur lain.</span></div></li>
+          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h11M4 15h7"/><path d="m16 13 2.5 2.5L23 11"/></svg></span><div><b>Dry-run Sebelum Mengisi</b><span>Simulasi untuk melihat data yang akan dikirim tanpa mengubah SIAP.</span></div></li>
+          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Data Tetap di Browser</b><span>Berkas Excel dibaca di browser dan dikirim langsung ke SIAP.</span></div></li>
+        </ul>
+        <p class="tg-foot">SIAP PKP Filler oleh Bashid Effendi. Alat bantu pribadi, bukan aplikasi resmi BPK.</p>
       </div>
     </div>
+    <script>
+    // Animasi cuplikan (ilustrasi): baris Excel menyala, log bertambah, progres & angka Berhasil naik. Sekali jalan.
+    (function(){
+        var g = document.getElementById('auth-gate'); if (!g) return;
+        var $ = function(id){ return document.getElementById(id); };
+        var kode = ['1.1.1.3-K4','1.1.3.3-K1','1.1.1.2-K2','1.1.1.2-K3','1.1.1.3-K3','1.1.1.2-K1','1.1.1.3-K1','1.1.3.3-K3','1.1.3.3-K2','1.1.3.3-K4','1.1.1.3-K2','1.1.2.1-K1'];
+        var N = kode.length, rows = $('tgd-x').rows, log = $('tgd-log');
+        function set(i){
+            var pct = Math.round(i / N * 100);
+            $('tgd-n').textContent = i + ' / ' + N; $('tgd-p').textContent = pct + '%';
+            $('tgd-f').style.width = pct + '%'; $('tgd-ok').textContent = i;
+        }
+        function selesai(){
+            var st = $('tgd-st'); st.textContent = '✓ Selesai'; st.classList.add('done');
+            $('tgd-chip').classList.add('on');
+            for (var r = 0; r < rows.length; r++) { rows[r].classList.remove('on'); rows[r].classList.add('ok'); }
+        }
+        // Gerak geser/pudar dimatikan lewat CSS bila pengguna memilih reduced motion; urutan isi (baris, log, angka) tetap jalan.
+        var i = 0;
+        function langkah(){
+            if (!document.body.contains(g)) return;
+            for (var r = 0; r < rows.length; r++) rows[r].classList.remove('on');
+            if (i >= N) { selesai(); return; }
+            var row = rows[i % rows.length]; row.classList.add('on'); if (i < rows.length) row.classList.add('ok');
+            var d = document.createElement('div'); d.className = 'o'; d.textContent = '[' + (i + 1) + '/' + N + '] ' + kode[i] + ' #1 — OK'; log.appendChild(d);
+            while (log.children.length > 9) log.removeChild(log.firstChild);
+            i++; set(i);
+            setTimeout(langkah, 420);
+        }
+        setTimeout(langkah, 1100);
+    })();
+    </script>
     <script>
     (function(){
         // Login memakai server Tempe: POST /authapi/request|verify|master|me (CORS berkredensial hanya utk masbash.id).
