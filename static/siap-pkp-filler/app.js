@@ -23,7 +23,7 @@
 (function() {
     'use strict';
 
-    const VERSION = '1.3.1';
+    const VERSION = '1.4.0';
 
     // Bookmarklet diklik lagi: pakai overlay lama HANYA kalau masih di
     // sub-pemeriksaan yang sama & versinya sama. Kalau sudah pindah pemeriksaan
@@ -280,12 +280,25 @@
     // ============ EXCEL PARSING ============
     // Kode KKP PKP Kinerja, mis. "B.1.1.1.3-K2" (awalan "B." opsional).
     const KKP_RE = /^\s*(?:B\s*\.\s*)?(\d+(?:\s*\.\s*\d+)*)\s*\.?\s*[-–—]\s*(K\s*\d+)\s*$/i;
+    // Format BAWAAN export SIAP (kolom "KKP No." kosong), kolom A berisi:
+    // judul pertanyaan "B.1.1.1.3", kriteria "K1".., atau nomor langkah "1"/"7"/"a".
+    // Pola export: blok baris langkah → judul pertanyaannya → daftar kriterianya.
+    // Urutan langkah DI DALAM blok acak terhadap K1..Kn (terbukti PKP Kinerja
+    // Andrew, 1 Des 2026) — jadi kriteria TIDAK pernah ditebak dari urutan.
+    const PERT_RE = /^\s*B(?:\s*\.\s*\d+)+\s*\.?\s*$/i;
+    const KRIT_RE = /^\s*K\s*\d+\s*\.?\s*$/i;
+    const STEP_RE = /^\s*(?:\d+[a-z]?|[a-z])\s*[.)]?\s*$/i;
+    function normPert(s) {
+        return String(s || '').replace(/\s+/g, '').replace(/^B\./i, '').replace(/\.+$/, '');
+    }
 
     // mode 'lk'      : kode prosedur di noCol (default A); baris diambil kalau
     //                  kode diawali "B." & kolom Hasil terisi. (Perilaku lama.)
     // mode 'kinerja' : kode KKP di noCol (default E, mis. "B.1.1.1.3-K2"),
     //                  nomor langkah di stepCol (A); baris diambil kalau kolom
-    //                  KKP berpola "...-K<n>" & kolom Hasil terisi.
+    //                  KKP berpola "...-K<n>" & kolom Hasil terisi. Bila KKP
+    //                  kosong (format bawaan SIAP), baris langkah tetap diambil
+    //                  dgn .noKkp + .pert (pertanyaan dari judul yg menyusulnya).
     // Kalau 0 baris tapi file kelihatan cocok mode lain → results.hint.
     async function parseExcel(file, sheetName, config, mode = 'lk') {
         const XLSX = await loadSheetJS();
@@ -305,25 +318,57 @@
             const cell = ws[XLSX.utils.encode_cell({ r, c: col - 1 })];
             return (cell && cell.v != null) ? String(cell.v).trim() : '';
         };
-        let kinerjaLike = 0, lkLike = 0;
+        let kinerjaLike = 0, lkLike = 0, kkpRows = 0, stepHasil = 0, sawKrit = false, kritRows = 0, pertHasil = 0, adaKrit = false;
+        let pending = [], header = '', lastP = '';   // format bawaan: langkah menunggu judul pertanyaannya
         for (let r = config.dataStartRow - 1; r <= range.e.r; r++) {
             const no = cellAt(r, config.noCol);
             const hasil = cellAt(r, config.hasilCol);
             const langkah = cellAt(r, config.langkahCol);
             if (mode === 'kinerja') {
-                if (no && KKP_RE.test(no) && hasil) {
-                    results.push({ no, step: cellAt(r, config.stepCol || 1), hasil, langkah });
-                } else if (hasil && cellAt(r, 1).startsWith('B.')) lkLike++;
+                const a = cellAt(r, config.stepCol || 1);
+                const isP = PERT_RE.test(a), isK = !isP && KRIT_RE.test(a);
+                const kkpCell = !!(no && KKP_RE.test(no));
+                if (isP) {
+                    header = lastP = normPert(a);
+                    if (hasil) { lkLike++; pertHasil++; }   // simpulan pertanyaan: belum diisi otomatis
+                    continue;
+                }
+                if (isK) {
+                    adaKrit = true;
+                    // Kriteria pertama sesudah judul = judul itu pertanyaan daun → blok
+                    // langkah sebelumnya milik pertanyaan ini.
+                    if (header) { pending.forEach(x => { x.pert = header; }); pending = []; header = ''; }
+                    // Hasil level kriteria (disimpan SIAP lewat jalur yang sama dgn langkah).
+                    if (hasil) { results.push({ no: kkpCell ? no : '', step: a, hasil, langkah, pert: lastP, krit: true }); kritRows++; }
+                    continue;
+                }
+                if (kkpCell) {
+                    if (hasil) { results.push({ no, step: a, hasil, langkah }); kkpRows++; }
+                    continue;
+                }
+                if (STEP_RE.test(a) && langkah) {
+                    header = '';
+                    const row = { no: '', step: a, hasil, langkah, pert: '', noKkp: true };
+                    pending.push(row);
+                    if (hasil) results.push(row);
+                }
             } else {
                 if (no && no.startsWith('B.') && hasil) {
                     results.push({ no, hasil, langkah });
                 } else if (hasil && KKP_RE.test(cellAt(r, 5))) kinerjaLike++;
+                else if (hasil && STEP_RE.test(cellAt(r, 1))) stepHasil++;
+                if (KRIT_RE.test(cellAt(r, 1))) sawKrit = true;
             }
         }
-        if (!results.length) {
-            if (mode !== 'kinerja' && kinerjaLike) results.hint = 'kinerja';
-            if (mode === 'kinerja' && lkLike) results.hint = 'lk';
+        // PKP LK dibuka sbg Kinerja: baris "B.x" berisi hasil lebih banyak dari baris langkah → tolak.
+        if (mode === 'kinerja' && !kkpRows && !adaKrit && lkLike && lkLike >= results.length) {
+            const none = []; none.hint = 'lk'; return none;
         }
+        if (!results.length) {
+            if (mode !== 'kinerja' && (kinerjaLike || (sawKrit && stepHasil))) results.hint = 'kinerja';
+            if (mode === 'kinerja' && lkLike && !adaKrit) results.hint = 'lk';
+        }
+        if (mode === 'kinerja') results.pertHasil = pertHasil;
         return results;
     }
 
@@ -567,7 +612,11 @@
         return String(t || '').replace(/^\s*(?:\d+(?:\.\d+)*(?:[\.\)]\s*|\s+)|[a-z][\.\)]\s*)/i, '').trim();
     }
 
-    async function attachKinerjaKeys(list, onStatus) {
+    // fullList   : semua prosedur exam → semuanya diberi .pert (kode pertanyaan,
+    //              dari dataAkun) utk pencocokan baris Excel tanpa No. KKP.
+    // skipKriteria: Excel tidak memakai No. KKP sama sekali → kode kriteria tak
+    //              diperlukan; lewati puluhan panggilan detail kriteria.
+    async function attachKinerjaKeys(list, onStatus, fullList, opts) {
         const setS = onStatus || (() => {});
         const U = x => String(x || '').toUpperCase();
         const akunKode = new Map();
@@ -575,7 +624,17 @@
             const da = await apiGet(`/api/subpemeriksaan/prosedur/bundle/dataAkun/${state.subId}`);
             (Array.isArray(da && da.data) ? da.data : []).forEach(a => akunKode.set(U(a.Id), a.Kode));
         } catch (e) { /* fallback: AkunData di detail kriteria */ }
-        const kritIds = [...new Set(list.map(p => U(p.parent)).filter(Boolean))];
+        const semua = fullList || list;
+        for (const p of semua) p.pert = normPert(akunKode.get(U(p.akun)) || '');
+        const pertOk = semua.filter(p => p.pert).length;
+        if (opts && opts.skipKriteria) {
+            for (const p of list) p.kkp = '';
+            return { kriteria: 0, kriteriaOk: 0, prosedurOk: 0, errCount: 0, firstErr: '', recovered: 0, pertOk, total: semua.length, akunOk: akunKode.size, kritList: [] };
+        }
+        const asli = new Map(); // id kriteria (huruf besar) -> id asli dari SIAP
+        for (const p of semua) if (p.parent && !asli.has(U(p.parent))) asli.set(U(p.parent), p.parent);
+        const kritIds = [...new Set(list.map(p => U(p.parent)).filter(Boolean)
+            .concat(((opts && opts.kritIds) || []).map(U)))];
         const krit = new Map(); // kritId -> { kode, akun }
         const gagal = new Set();
         let done = 0, firstErr = '';
@@ -586,7 +645,8 @@
                 if (dd && dd.Kode) {
                     krit.set(id, {
                         kode: String(dd.Kode).trim(),
-                        akun: dd.AkunData && dd.AkunData.Kode ? String(dd.AkunData.Kode).trim() : ''
+                        akun: dd.AkunData && dd.AkunData.Kode ? String(dd.AkunData.Kode).trim() : '',
+                        nama: dd.Nama ? String(dd.Nama) : ''
                     });
                 }
                 gagal.delete(id);
@@ -621,9 +681,18 @@
             const k = krit.get(U(p.parent));
             const aKode = (k && k.akun) || akunKode.get(U(p.akun)) || '';
             p.kkp = (k && k.kode && aKode) ? normKkp(`${aKode}-${k.kode}`) : '';
+            if (!p.pert && aKode) p.pert = normPert(aKode);
             if (p.kkp) ok++;
         }
-        return { kriteria: kritIds.length, kriteriaOk: krit.size, prosedurOk: ok, errCount, firstErr, recovered };
+        // Daftar kriteria (target pengisian hasil level kriteria). Pertanyaan dari
+        // detail kriteria; kalau kosong, dari langkah anaknya (dataAkun).
+        const anakPert = new Map();
+        for (const p of semua) if (p.parent && p.pert && !anakPert.has(U(p.parent))) anakPert.set(U(p.parent), p.pert);
+        const kritList = [...krit].map(([id, k]) => ({
+            id: asli.get(id) || id, kode: k.kode, nama: k.nama,
+            pert: normPert(k.akun) || anakPert.get(id) || ''
+        }));
+        return { kriteria: kritIds.length, kriteriaOk: krit.size, prosedurOk: ok, errCount, firstErr, recovered, pertOk, total: semua.length, akunOk: akunKode.size, kritList };
     }
 
     function normTxt(t) {
@@ -687,6 +756,7 @@
         }
         const exByKey = new Map();
         excelData.forEach((d, i) => {
+            if (d.krit) return;            // baris kriteria → matchKriteria
             const k = normKkp(d.no);
             if (!k) return;
             if (!exByKey.has(k)) exByKey.set(k, []);
@@ -699,7 +769,7 @@
         const ownStep = (c, ws) => { const cs = normStep(c.d.step); return !cs || cs === ws; };
         const label = w => w.kkp
             ? `${w.kkp} #${normStep(w.no) || w.no}`
-            : `#${w.no} "${stripLeadNum(w.nama).slice(0, 30)}"`;
+            : `${w.pert ? w.pert + ' ' : ''}#${w.no} "${stripLeadNum(w.nama).slice(0, 30)}"`;
 
         // Pass 1: nomor langkah sama persis, unik di Excel DAN unik di antara
         // langkah kriteria itu di SIAP (Kode dobel → serahkan ke aturan teks).
@@ -747,6 +817,48 @@
             if (c) { used.add(c.i); picked.set(w.id, { c, via }); }
         }
 
+        // Pass 3: baris Excel TANPA No. KKP (format bawaan export SIAP). Kunci =
+        // teks langkah SAMA PERSIS + nomor langkah (kol. A) + pertanyaan (judul
+        // pertanyaan yang menyusul blok langkahnya di Excel). Dipasang hanya bila
+        // tepat SATU prosedur di SELURUH exam yang cocok dan langkah itu tidak
+        // diklaim baris Excel lain. Urutan baris dalam blok tidak pernah dipakai.
+        const noKkpRows = excelData.map((d, i) => ({ d, i })).filter(x => x.d.noKkp && !x.d.krit && !normKkp(x.d.no));
+        const why = new Map(); // web.id -> alasan skip dari pass 3
+        if (noKkpRows.length) {
+            const byTxt = new Map(); // teks ternormalisasi -> [prosedur SIAP]
+            for (const p of (fullList || webList)) {
+                const t = normTxt(p.nama);
+                if (!t) continue;
+                if (!byTxt.has(t)) byTxt.set(t, []);
+                byTxt.get(t).push(p);
+            }
+            const claim = new Map(); // prosedur.id -> [baris Excel]
+            for (const x of noKkpRows) {
+                const tx = normTxt(x.d.langkah), st = normStep(x.d.step);
+                if (!tx) continue;
+                let c = (byTxt.get(tx) || []).filter(p => !st || normStep(p.no) === st);
+                const pt = normPert(x.d.pert);
+                // Batasi ke pertanyaannya hanya kalau SEMUA kandidat punya kode
+                // pertanyaan (kalau tidak, pembatasan bisa menyembunyikan kembaran).
+                if (pt && c.length && c.every(p => p.pert)) {
+                    const inP = c.filter(p => p.pert === pt);
+                    if (!inP.length) { c.forEach(p => why.set(p.id, 'Pertanyaan di Excel beda dengan SIAP — tidak dipaksakan')); continue; }
+                    c = inP;
+                }
+                if (c.length > 1) { c.forEach(p => why.set(p.id, 'Teks & nomor langkah dobel di SIAP — tidak dipaksakan')); continue; }
+                if (c.length !== 1) continue;
+                if (!claim.has(c[0].id)) claim.set(c[0].id, []);
+                claim.get(c[0].id).push(x);
+            }
+            const inWeb = new Set(webList.map(w => w.id));
+            for (const [id, xs] of claim) {
+                if (picked.has(id) || drift.has(id) || !inWeb.has(id)) continue;
+                if (xs.length !== 1 || used.has(xs[0].i)) { why.set(id, 'Lebih dari satu baris Excel untuk langkah ini — tidak dipaksakan'); continue; }
+                used.add(xs[0].i);
+                picked.set(id, { c: xs[0], via: 'teks + pertanyaan' });
+            }
+        }
+
         const submissions = [], skipped = [];
         for (const w of webList) {
             const p = picked.get(w.id);
@@ -757,11 +869,57 @@
             const ws = normStep(w.no);
             let reason;
             if (drift.has(w.id)) reason = drift.get(w.id);
+            else if (why.has(w.id)) reason = why.get(w.id);
+            else if (noKkpRows.length && !exByKey.size) reason = 'Tidak ada baris Excel dengan teks & nomor langkah yang sama';
             else if (!w.kkp) reason = 'Kode KKP web gagal direkonstruksi';
             else if (!exByKey.has(w.kkp)) reason = 'KKP tidak ada di Excel';
             else if (!exByKey.get(w.kkp).some(c => ownStep(c, ws))) reason = 'Tidak ada baris Excel utk langkah ini (baris yang ada milik langkah lain)';
             else reason = 'Ambigu dalam kriteria — tidak dipaksakan';
             skipped.push({ no: label(w), reason });
+        }
+        return { submissions, skipped };
+    }
+
+    // Hasil level KRITERIA (baris "K1".."Kn" di Excel). SIAP menyimpannya lewat
+    // jalur yang sama dgn langkah (halaman detail & PROSEDUR_store sama —
+    // terverifikasi dari kode SIAP 2.11.275, 1 Des 2026). Kunci = pertanyaan +
+    // kode kriteria (= No. KKP, mis. 1.1.1.3-K2): dari kolom E bila ada, kalau
+    // kosong dari judul pertanyaan tepat di atas baris kriteria.
+    // targets: kriteria yang boleh diisi (PIC, lolos opsi skip); semuaKrit: semua
+    // kriteria yg dikenal (utk alasan skip yang jujur).
+    function matchKriteria(targets, rows, semuaKrit) {
+        const kunci = (pert, kode) => (pert && kode) ? normKkp(`${pert}-${kode}`) : '';
+        const tByKey = new Map();
+        for (const t of targets) {
+            const k = kunci(t.pert, t.kode);
+            if (!k) continue;
+            if (!tByKey.has(k)) tByKey.set(k, []);
+            tByKey.get(k).push(t);
+        }
+        const dikenal = new Set((semuaKrit || targets).map(t => kunci(t.pert, t.kode)).filter(Boolean));
+        const rByKey = new Map(), skipped = [], submissions = [];
+        rows.forEach(d => {
+            const k = normKkp(d.no) || kunci(normPert(d.pert), String(d.step || '').trim());
+            if (!k) { skipped.push({ no: `${d.step || '?'} (kriteria)`, reason: 'Pertanyaan kriteria tidak diketahui di Excel' }); return; }
+            if (!rByKey.has(k)) rByKey.set(k, []);
+            rByKey.get(k).push(d);
+        });
+        for (const [k, rs] of rByKey) {
+            const no = `${k} (kriteria)`;
+            const ts = tByKey.get(k) || [];
+            if (rs.length > 1) { skipped.push({ no, reason: 'Lebih dari satu baris kriteria ini di Excel — tidak dipaksakan' }); continue; }
+            if (!ts.length) {
+                skipped.push({ no, reason: dikenal.has(k) ? 'Kriteria dilewati (bukan PIC / sudah divalidasi / sudah terisi)' : 'Kriteria tidak ditemukan di SIAP, atau bukan PIC / dilewati opsi skip' });
+                continue;
+            }
+            if (ts.length > 1) { skipped.push({ no, reason: 'Kode kriteria dobel di SIAP — tidak dipaksakan' }); continue; }
+            const d = rs[0], t = ts[0];
+            const tx = normTxt(d.langkah), wt = normTxt(t.nama);
+            if (tx && wt && tx !== wt && tailOverlap(tx, wt) < 0.5) {
+                skipped.push({ no, reason: 'Teks kriteria di Excel beda dengan SIAP — tidak dipaksakan' });
+                continue;
+            }
+            submissions.push({ id: t.id, no, hasil: d.hasil.trim(), textDiff: !!(tx && wt && tx !== wt), krit: true });
         }
         return { submissions, skipped };
     }
@@ -955,7 +1113,7 @@
             const k = modeSelect.value === 'kinerja';
             const no = colLetter(noColInput.value), ha = colLetter(hasilColInput.value);
             fileHint.textContent = k
-                ? `Kolom ${no} = KKP No. (mis. B.1.1.1.3-K2), A = nomor langkah, ${ha} = hasil`
+                ? `Kolom ${no} = KKP No. (boleh kosong), A = nomor langkah, ${ha} = hasil`
                 : `Kolom ${no} = nomor prosedur, ${ha} = hasil`;
         };
         // Ganti Col No hanya kalau masih default jenis lain (1↔5); angka custom dibiarkan.
@@ -1141,11 +1299,11 @@
         let filteredList = state.prosedurList;
         setStatusBanner('Fetch PIC list + filter prosedur...', 'info');
         appendLog('▶ Fetch ProjectId + PIC states buat pre-filter', 'info');
+        const allowedIds = new Set();   // id prosedur/kriteria (huruf besar) yang boleh diisi
         try {
             const projectId = await fetchProjectId(state.subId);
             state.picStates = await fetchUserPicStates(state.subId, projectId, state.auditor.nip);
             let skippedValidated = 0, skippedFilled = 0;
-            const allowedIds = new Set();
             for (const [pid, st] of state.picStates) {
                 if (state.skipValidated && st.is_approved) { skippedValidated++; continue; }
                 if (state.skipFilled && st.has_hasil) { skippedFilled++; continue; }
@@ -1175,7 +1333,13 @@
             state.running = false;
             return;
         }
-        if (!filteredList.length) {
+        // Kriteria yang boleh diisi (hanya dipakai bila Excel berisi hasil level kriteria).
+        const Uc = x => String(x || '').toUpperCase();
+        const kritRowsN = isKinerja ? state.excelData.filter(d => d.krit).length : 0;
+        const allowedKritIds = kritRowsN
+            ? [...new Set(state.prosedurList.map(p => p.parent).filter(Boolean))].filter(id => allowedIds.has(Uc(id)))
+            : [];
+        if (!filteredList.length && !allowedKritIds.length) {
             const msg = 'Semua prosedur PIC kamu di-skip (sudah divalidasi/terisi sesuai opsi). Tidak ada yang dikirim.';
             appendLog('  ' + msg, 'stopped');
             setStatusBanner(msg, 'warn');
@@ -1197,23 +1361,57 @@
         // 6. Match Excel ↔ prosedur
         let matchResult;
         if (isKinerja) {
-            setStatusBanner('Kinerja: ambil kode KKP dari SIAP...', 'info');
-            appendLog('▶ Kinerja: rekonstruksi kode KKP (Pertanyaan-Kriteria) dari SIAP', 'info');
-            const ks = await attachKinerjaKeys(filteredList, m => setStatusBanner('Kinerja: ' + m, 'info'));
-            appendLog(`  ${ks.kriteriaOk}/${ks.kriteria} kriteria, ${ks.prosedurOk}/${filteredList.length} prosedur dapat kode KKP`,
-                ks.prosedurOk === filteredList.length ? 'ok' : 'skip');
-            if (ks.recovered) appendLog(`  ↻ ${ks.recovered} kriteria sempat lambat, berhasil diambil ulang`, 'ok');
-            if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria tetap gagal diambil setelah 2× ulang: ${ks.firstErr} — langkahnya dilewati. Jalankan lagi nanti dengan centang "Skip prosedur yang sudah terisi" supaya yang sudah masuk tidak dikirim ulang`, 'skip');
+            const kritN = kritRowsN;
+            const noKkpN = state.excelData.filter(d => d.noKkp && !d.krit && !normKkp(d.no)).length;
+            const kkpN = state.excelData.length - noKkpN - kritN;
+            const perluKriteria = kkpN > 0 || kritN > 0;
+            if (kkpN || (kritN && !noKkpN)) {
+                setStatusBanner('Kinerja: ambil kode KKP dari SIAP...', 'info');
+                appendLog('▶ Kinerja: rekonstruksi kode KKP (Pertanyaan-Kriteria) dari SIAP', 'info');
+            } else {
+                setStatusBanner('Kinerja: ambil kode pertanyaan dari SIAP...', 'info');
+                appendLog(`▶ Kinerja: kolom KKP No. di Excel kosong (format bawaan SIAP) — ${noKkpN} baris dicocokkan lewat pertanyaan + nomor + teks langkah`, 'info');
+            }
+            if (kritN) appendLog(`  ${kritN} baris hasil level kriteria (K1, K2, …) ikut diisi`, 'info');
+            const ks = await attachKinerjaKeys(filteredList, m => setStatusBanner('Kinerja: ' + m, 'info'), state.prosedurList, { skipKriteria: !perluKriteria, kritIds: allowedKritIds });
+            if (perluKriteria) {
+                appendLog(`  ${ks.kriteriaOk}/${ks.kriteria} kriteria, ${ks.prosedurOk}/${filteredList.length} prosedur dapat kode KKP`,
+                    ks.prosedurOk === filteredList.length ? 'ok' : 'skip');
+                if (ks.recovered) appendLog(`  ↻ ${ks.recovered} kriteria sempat lambat, berhasil diambil ulang`, 'ok');
+                if (ks.errCount) appendLog(`  ⚠ ${ks.errCount} kriteria tetap gagal diambil setelah 2× ulang: ${ks.firstErr} — langkahnya dilewati. Jalankan lagi nanti dengan centang "Skip prosedur yang sudah terisi" supaya yang sudah masuk tidak dikirim ulang`, 'skip');
+            }
+            if (noKkpN) {
+                appendLog(`  ${ks.pertOk}/${ks.total} prosedur SIAP dapat kode pertanyaan${ks.akunOk ? '' : ' (daftar pertanyaan gagal diambil — hanya teks yang unik di seluruh pemeriksaan yang dipasang)'}`, ks.akunOk ? 'ok' : 'skip');
+                const noPert = state.excelData.filter(d => d.noKkp && !d.pert).length;
+                if (noPert) appendLog(`  ${noPert} baris Excel tanpa judul pertanyaan sesudahnya — hanya dipasang bila teksnya unik di seluruh pemeriksaan`, 'skip');
+            }
             matchResult = matchKinerja(filteredList, state.excelData, state.prosedurList);
-            const webEx = [...new Set(filteredList.map(p => p.kkp).filter(Boolean))].slice(0, 3).join(', ');
-            const xlEx = [...new Set(state.excelData.map(d => normKkp(d.no)).filter(Boolean))].slice(0, 3).join(', ');
-            appendLog(`  Contoh KKP — SIAP: ${webEx || '-'} | Excel: ${xlEx || '-'}`, 'info');
+            if (kritN) {
+                const boleh = new Set(allowedKritIds.map(Uc));
+                const targets = (ks.kritList || []).filter(k => boleh.has(Uc(k.id)));
+                const mk = matchKriteria(targets, state.excelData.filter(d => d.krit), ks.kritList || []);
+                appendLog(`  Kriteria: ${mk.submissions.length}/${kritN} baris hasil kriteria cocok`, mk.submissions.length === kritN ? 'ok' : 'skip');
+                matchResult = { submissions: matchResult.submissions.concat(mk.submissions), skipped: matchResult.skipped.concat(mk.skipped) };
+            }
+            if (state.excelData.pertHasil) {
+                appendLog(`  ${state.excelData.pertHasil} simpulan pertanyaan di Excel tidak diisi otomatis (belum didukung) — isi manual di tab Pertanyaan`, 'skip');
+            }
+            if (kkpN) {
+                const webEx = [...new Set(filteredList.map(p => p.kkp).filter(Boolean))].slice(0, 3).join(', ');
+                const xlEx = [...new Set(state.excelData.map(d => normKkp(d.no)).filter(Boolean))].slice(0, 3).join(', ');
+                appendLog(`  Contoh KKP — SIAP: ${webEx || '-'} | Excel: ${xlEx || '-'}`, 'info');
+            } else {
+                const webEx = [...new Set(filteredList.map(p => p.pert).filter(Boolean))].slice(0, 3).join(', ');
+                const xlEx = [...new Set(state.excelData.map(d => d.pert).filter(Boolean))].slice(0, 3).join(', ');
+                appendLog(`  Contoh pertanyaan — SIAP: ${webEx || '-'} | Excel: ${xlEx || '-'}`, 'info');
+            }
         } else {
             matchResult = matchProsedur(filteredList, state.excelData);
         }
         state.submissions = matchResult.submissions;
         state.skipped = matchResult.skipped;
-        appendLog(`▶ Match: ${state.submissions.length} submission siap, ${state.skipped.length} skipped`, 'info');
+        const nKrit = state.submissions.filter(s => s.krit).length;
+        appendLog(`▶ Match: ${state.submissions.length} submission siap${nKrit ? ` (${state.submissions.length - nKrit} langkah, ${nKrit} kriteria)` : ''}, ${state.skipped.length} skipped`, 'info');
         if (isKinerja) {
             state.skipped.slice(0, 5).forEach(s => appendLog(`  skip ${s.no}: ${s.reason}`, 'skip'));
             const diff = state.submissions.filter(s => s.textDiff);
@@ -1305,7 +1503,7 @@
         state: state,
         version: VERSION,
         // Fungsi murni buat pengujian (tidak dipakai UI).
-        _t: { parseExcel, normKkp, normStep, matchKinerja, matchProsedur, attachKinerjaKeys, formatHasilHtml },
+        _t: { parseExcel, normKkp, normStep, normPert, matchKinerja, matchKriteria, matchProsedur, attachKinerjaKeys, formatHasilHtml },
     };
 
     // Initial render

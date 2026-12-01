@@ -309,12 +309,12 @@
             <span class="sep" aria-hidden="true"></span>
             <span class="nm">SIAP PKP Filler</span>
           </div>
-          <span class="tg-ver">v1.3.1</span>
+          <span class="tg-ver">v1.4.0</span>
         </nav>
 
         <div class="tg-hero">
           <section>
-            <div class="tg-badge a1"><b>Baru</b>PKP Kinerja kini didukung</div>
+            <div class="tg-badge a1"><b>Baru</b>Hasil level kriteria ikut terisi</div>
             <h1 id="tg-judul" class="a2">Isi Hasil Pengujian SIAP <em>Langsung dari Excel PKP</em></h1>
             <p class="tg-lead a3">Bookmarklet yang membaca berkas Excel Program Kerja Perseorangan (PKP) lalu mengisi kolom Hasil Pengujian di SIAP. Untuk pemeriksaan laporan keuangan (LK) dan kinerja.</p>
 
@@ -373,7 +373,7 @@
               <div class="win-body">
                 <div class="sk"><div class="h"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div><div class="r"></div></div>
                 <div class="pn">
-                  <div class="pn-h"><b>SIAP PKP Filler</b><span>v1.3.1</span></div>
+                  <div class="pn-h"><b>SIAP PKP Filler</b><span>v1.4.0</span></div>
                   <div class="pn-lbl">Step 2 · Submit Progress</div>
                   <div class="pn-st" id="tgd-st">Mengirim ke SIAP…</div>
                   <div class="pn-prog"><span id="tgd-n">0 / 12</span><b id="tgd-p">0%</b></div>
@@ -402,7 +402,7 @@
         </div>
 
         <ul class="tg-pts">
-          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div><b>PKP LK dan Kinerja</b><span>Dicocokkan lewat kode prosedur, atau No. KKP dan nomor langkah.</span></div></li>
+          <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l6 6v12H6Z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></svg></span><div><b>PKP LK dan Kinerja</b><span>Langkah dan kriteria terisi; berkas bawaan SIAP bisa langsung dipakai.</span></div></li>
           <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span><div><b>Tidak Menebak</b><span>Baris yang pasangannya tidak pasti dilewati, tidak dikirim ke prosedur lain.</span></div></li>
           <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h11M4 15h7"/><path d="m16 13 2.5 2.5L23 11"/></svg></span><div><b>Dry-run Sebelum Mengisi</b><span>Simulasi untuk melihat data yang akan dikirim tanpa mengubah SIAP.</span></div></li>
           <li><span class="fi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><b>Data Tetap di Browser</b><span>Berkas Excel dibaca di browser dan dikirim langsung ke SIAP.</span></div></li>
@@ -567,7 +567,7 @@
                 <img src="static/siap-pkp-filler/logo-siap.webp" width="1079" height="238" alt="SIAP, Standardized and Integrated Audit Process">
                 <span class="sep" aria-hidden="true"></span>
                 <span class="name">SIAP PKP Filler</span>
-                <span class="ver">v1.3.1</span>
+                <span class="ver">v1.4.0</span>
             </div>
             <div class="install">
                 <p><b>Pasang bookmarklet.</b> Seret tombol di samping ke bookmark bar browser. Tombol ini tidak berfungsi jika diklik di halaman ini.</p>
@@ -604,7 +604,7 @@
                     <li>
                         <p><strong>Unduh berkas Excel PKP</strong> atas nama Anda dari SIAP.</p>
                         <p class="sub-note">Jalur manual untuk PKP LK: <span class="path blk"><span>Perencanaan</span><span>Dokumen Pemeriksaan</span><span>Program Kerja Perseorangan</span><span>Detail</span><span>Lihat File</span><span>Download</span></span></p>
-                        <p class="sub-note">Untuk PKP Kinerja, gunakan berkas Excel PKP perseorangan dengan susunan kolom seperti tabel di bawah.</p>
+                        <p class="sub-note">Untuk PKP Kinerja, berkas bawaan SIAP bisa langsung dipakai; kolom No. KKP boleh kosong. Hasil di baris kriteria (K1, K2, …) ikut diisi bila kolom G-nya berisi.</p>
                     </li>
                     <li>
                         <p><strong>Isi kolom G dengan hasil pengujian</strong>, satu sel untuk setiap prosedur atau langkah. Tambahkan kolom tersebut jika belum ada.</p>
@@ -616,7 +616,7 @@
                     <thead><tr><th>Jenis PKP</th><th>Nomor</th><th>No. KKP</th><th>Hasil</th></tr></thead>
                     <tbody>
                         <tr><td>LK</td><td><span class="col">A</span>Kode prosedur, berawalan B.</td><td class="dim">Tidak dipakai</td><td><span class="col">G</span></td></tr>
-                        <tr><td>Kinerja</td><td><span class="col">A</span>Nomor langkah <span class="kin-kkp">· <span class="col">E</span>No. KKP</span></td><td><span class="col">E</span>Contoh: B.1.1.1.3-K2</td><td><span class="col">G</span></td></tr>
+                        <tr><td>Kinerja</td><td><span class="col">A</span>Nomor langkah atau K1, K2, … <span class="kin-kkp">· <span class="col">E</span>No. KKP</span></td><td><span class="col">E</span>Contoh: B.1.1.1.3-K2, boleh kosong</td><td><span class="col">G</span></td></tr>
                     </tbody>
                 </table>
                 <p class="sub-note">Judul kolom berada di baris 16 dan data dimulai dari baris 19. Jika susunan berkas berbeda, sesuaikan melalui <span class="ui">Pengaturan Lanjutan</span> di panel SIAP PKP Filler.</p>
@@ -687,8 +687,9 @@
             <details>
                 <summary>Apakah PKP Kinerja didukung?</summary>
                 <div class="ans">
-                    <p>Ya, sejak versi 1.3. Pada pemeriksaan kinerja, Jenis PKP terpilih otomatis sebagai Kinerja. Bookmarklet mencocokkan No. KKP (Kertas Kerja Pemeriksaan) di kolom E, misalnya B.1.1.1.3-K2, dan nomor langkah di kolom A dengan prosedur di SIAP. Pasangan yang tidak dapat dipastikan akan dilewati.</p>
-                    <p>Hasil pada level kriteria masih perlu diisi manual. Untuk pemakaian pertama, jalankan Dry-run terlebih dahulu.</p>
+                    <p>Ya. Pada pemeriksaan kinerja, Jenis PKP terpilih otomatis sebagai Kinerja. Bookmarklet mencocokkan No. KKP (Kertas Kerja Pemeriksaan) di kolom E, misalnya B.1.1.1.3-K2, dan nomor langkah di kolom A dengan prosedur di SIAP.</p>
+                    <p>Kolom No. KKP boleh dibiarkan kosong seperti berkas bawaan SIAP. Langkah lalu dicocokkan lewat judul pertanyaan di bawah bloknya, nomor langkah, dan teks langkah yang harus sama persis. Pasangan yang tidak dapat dipastikan akan dilewati.</p>
+                    <p>Sejak versi 1.4, hasil di baris kriteria (K1, K2, …) ikut diisi bila kolom G-nya berisi. Simpulan pertanyaan masih diisi manual di tab Pertanyaan. Untuk pemakaian pertama, jalankan Dry-run terlebih dahulu.</p>
                 </div>
             </details>
             <details>
