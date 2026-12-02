@@ -23,7 +23,7 @@
 (function() {
     'use strict';
 
-    const VERSION = '1.4.0';
+    const VERSION = '1.5.0';
 
     // Bookmarklet diklik lagi: pakai overlay lama HANYA kalau masih di
     // sub-pemeriksaan yang sama & versinya sama. Kalau sudah pindah pemeriksaan
@@ -97,6 +97,8 @@
         running: false,
         skipFilled: false,
         skipValidated: true,  // default ON (safer)
+        validasiAT: false,    // opsi: langsung validasi AT setelah terisi (default OFF)
+        peranSub: null,       // {NIP, Peran} akun yang sedang login di sub-pemeriksaan ini
         mode: 'lk',           // 'lk' | 'kinerja' (jenis PKP)
         modeUser: null,       // pilihan manual user (diingat lintas Mulai Lagi)
         cancelRequested: false, // user klik X saat proses → berhenti sebelum submit berikutnya
@@ -508,6 +510,7 @@
         // Fetch dari endpoint subpemeriksaan/data yang selalu work.
         const d = await apiGet(`/api/subpemeriksaan/data/${subId}`);
         if (!d || !d.data || !d.data.ProjectId) throw new Error('ProjectId not found');
+        state.peranSub = d.data.PeranSubPemeriksaan || null;
         return d.data.ProjectId;
     }
 
@@ -527,7 +530,9 @@
                 if (it.PemeriksaanProsedurId) {
                     states.set(it.PemeriksaanProsedurId.toUpperCase(), {
                         has_hasil: !!it.HasilSusun,
-                        is_approved: !!(it.IsApprovedByKT || it.IsApprovedByKST)
+                        // Validasi AT (IsSiapReview) juga mengunci isian di SIAP.
+                        is_approved: !!(it.IsApprovedByKT || it.IsApprovedByKST || it.IsSiapReview),
+                        at: !!it.IsSiapReview
                     });
                 }
             }
@@ -580,7 +585,10 @@
             used.add(no + '|' + best[0]);
             const hasil = best[1].hasil;
             if (hasil && hasil.trim()) {
-                submissions.push({ id: item.id, no, hasil: hasil.trim() });
+                // ragu: teks langkah Excel & SIAP kurang mirip → tetap diisi seperti
+                // biasa, tapi tidak divalidasi otomatis (validasi mengunci isian).
+                const ragu = !(textSimilarity(stripLeadNum(webNama), stripLeadNum(best[1].langkah || '')) >= 0.6);
+                submissions.push({ id: item.id, no, hasil: hasil.trim(), ragu });
             } else {
                 skipped.push({ no, reason: 'Hasil kosong' });
             }
@@ -960,7 +968,7 @@
         const total = submissions.length;
         let success = 0, failed = 0, skippedPerm = 0, uncertain = 0;
         let consecutive = 0, stoppedEarly = false, cancelled = false, lastError = null;
-        const errors = [], skippedDetails = [], uncertainList = [];
+        const errors = [], skippedDetails = [], uncertainList = [], terisi = [];
 
         for (let i = 0; i < submissions.length; i++) {
             if (state.cancelRequested) {
@@ -978,13 +986,14 @@
                     peran: auditor.peran, peranLvl: auditor.peranLvl, nip2: false
                 };
                 if (dryRun) {
-                    success++; consecutive = 0;
+                    success++; consecutive = 0; terisi.push(sub);
                     statusText = `DRY-RUN OK (${hasil.length} chars)`;
                     statusType = 'info';
                 } else {
                     const result = await apiPost(`/api/subpemeriksaan/prosedur/store/${sub.id}`, payload);
                     if (result.success) {
                         success++; consecutive = 0;
+                        terisi.push(sub);
                         statusText = 'OK'; statusType = 'ok';
                     } else {
                         const msg = (result.error && result.error.message) || JSON.stringify(result);
@@ -1029,7 +1038,78 @@
                 break;
             }
         }
-        return { success, failed, skippedPerm, skippedDetails, errors, total, stoppedEarly, cancelled, uncertain, uncertainList, lastError };
+        return { success, failed, skippedPerm, skippedDetails, errors, total, stoppedEarly, cancelled, uncertain, uncertainList, lastError, terisi };
+    }
+
+    // ============ VALIDASI AT ============
+    // Sama dengan tombol "AT" di halaman detail SIAP (komponen validasiProsedur,
+    // SIAP 2.11.275): POST prosedur/siapReviu { nip, nama, id: HasilPengujian.Id }.
+    // Syaratnya juga ditiru: PIC = akun yang login, peran Anggota Tim, hasil sudah
+    // ada, belum divalidasi, bukan dikerjakan orang lain. Karena validasi mengunci
+    // isian, isi yang TERSIMPAN di SIAP dibandingkan dulu dengan yang dikirim.
+    function teksInti(html) {
+        const t = new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || '';
+        return t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    }
+
+    function cekSiapValidasi(pic, sub, nip) {
+        if (!pic) return 'NIP ini tidak ada di daftar PIC';
+        const hp = pic.HasilPengujian;
+        const ps = state.peranSub;
+        if (ps && ps.NIP) {
+            if (String(ps.NIP).trim() !== nip) return 'NIP di form bukan akun yang sedang login';
+        } else if (!pic.IsMyNip) return 'tidak bisa memastikan NIP ini akun yang sedang login';
+        const peran = (ps && ps.Peran) || pic.Peran || (state.picPeran && state.picPeran.peran) || '';
+        if (String(peran).trim() !== 'Anggota Tim') return `peran bukan Anggota Tim (${peran || 'tidak diketahui'})`;
+        if (!pic.IsPic) return 'bukan PIC';
+        if (!hp || !hp.Id || !hp.HasilSusun) return 'hasil belum terbaca di SIAP';
+        if (pic.ImpersonateNIP) return 'hasil dikerjakan oleh orang lain';
+        if (hp.IsApprovedByKT || hp.IsApprovedByKST) return 'sudah divalidasi KST/KT';
+        if (hp.IsSiapReview) return 'SUDAH';
+        if (teksInti(hp.HasilSusun) !== teksInti(formatHasilHtml(padShortText(sub.hasil)))) return 'isi di SIAP beda dari yang dikirim';
+        return '';
+    }
+
+    async function ambilDetail(id) {
+        let err;
+        for (let i = 0; i < 3; i++) {
+            if (state.cancelRequested) break;
+            try { return await apiGet(`/api/subpemeriksaan/prosedur/detail/${id}`); }
+            catch (e) { err = e; await new Promise(r => setTimeout(r, 1000)); }
+        }
+        throw err || new Error('dihentikan');
+    }
+
+    async function runValidasiAT(items, nip, onProgress) {
+        const out = { total: items.length, ok: 0, sudah: 0, lewat: [], gagal: [], berhenti: false, batal: false, okIds: [] };
+        let beruntun = 0;
+        for (let i = 0; i < items.length; i++) {
+            if (state.cancelRequested) { out.batal = true; break; }
+            const sub = items[i];
+            let teks, tipe;
+            try {
+                const d = await ambilDetail(sub.id);
+                const pics = (d && d.data && d.data.Pic) || [];
+                const pic = pics.find(p => String(p.NIP || '').trim() === nip);
+                const alasan = sub.textDiff || sub.ragu ? 'teks di Excel & SIAP tidak sama persis, cek dulu' : cekSiapValidasi(pic, sub, nip);
+                if (alasan === 'SUDAH') { out.sudah++; beruntun = 0; out.okIds.push(sub.id); teks = 'sudah divalidasi sebelumnya'; tipe = 'skip'; }
+                else if (alasan) { out.lewat.push({ no: sub.no, reason: alasan }); teks = 'TIDAK DIVALIDASI: ' + alasan; tipe = 'skip'; }
+                else if (state.cancelRequested) { out.batal = true; break; }
+                else {
+                    const r = await apiPost('/api/subpemeriksaan/prosedur/siapReviu', { nip: pic.NIP, nama: pic.Nama, id: pic.HasilPengujian.Id });
+                    if (r && (r.success === false || r.error)) throw new Error((r.error && r.error.message) || r.message || 'ditolak SIAP');
+                    out.ok++; beruntun = 0; out.okIds.push(sub.id); teks = 'VALIDASI AT OK'; tipe = 'ok';
+                }
+            } catch (e) {
+                if (state.cancelRequested && e.message === 'dihentikan') { out.batal = true; break; }
+                beruntun++;
+                out.gagal.push({ no: sub.no, id: sub.id, error: e.message });
+                teks = /^Timeout/.test(e.message) ? `VALIDASI TIDAK PASTI: ${e.message}` : `VALIDASI GAGAL: ${e.message}`; tipe = 'fail';
+            }
+            onProgress(i + 1, items.length, sub.no, teks, tipe);
+            if (beruntun >= 3) { out.berhenti = true; break; }
+        }
+        return out;
     }
 
     // ============ UI VIEWS ============
@@ -1087,11 +1167,18 @@
                 <p style="font-size:11px;font-weight:600;color:#475569;margin:0 0 8px 0;text-transform:uppercase;letter-spacing:.5px;">Opsi Replace</p>
                 <label style="display:flex;gap:8px;font-size:12px;color:#334155;cursor:pointer;margin-bottom:6px;align-items:flex-start;">
                     <input type="checkbox" id="${STYLE_PREFIX}-skip-validated" checked style="margin-top:2px;">
-                    <span><strong>Skip prosedur yang sudah divalidasi</strong> (KT/KST approve) — disarankan ON</span>
+                    <span><strong>Skip prosedur yang sudah divalidasi</strong> (AT/KST/KT) — disarankan ON</span>
                 </label>
                 <label style="display:flex;gap:8px;font-size:12px;color:#334155;cursor:pointer;align-items:flex-start;">
                     <input type="checkbox" id="${STYLE_PREFIX}-skip-filled" style="margin-top:2px;">
                     <span><strong>Skip prosedur yang sudah terisi</strong> — pertahankan isi sebelumnya, jangan overwrite</span>
+                </label>
+            </div>
+            <div class="${STYLE_PREFIX}-section" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+                <p style="font-size:11px;font-weight:600;color:#475569;margin:0 0 8px 0;text-transform:uppercase;letter-spacing:.5px;">Validasi</p>
+                <label style="display:flex;gap:8px;font-size:12px;color:#334155;cursor:pointer;align-items:flex-start;">
+                    <input type="checkbox" id="${STYLE_PREFIX}-validasi-at" style="margin-top:2px;">
+                    <span><strong>Langsung validasi AT</strong> setelah terisi — hasil akan terkunci untuk direviu KST/KT</span>
                 </label>
             </div>
             <div class="${STYLE_PREFIX}-section" style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;margin-bottom:0;">
@@ -1182,6 +1269,9 @@
             const nama = bodyEl.querySelector('#' + STYLE_PREFIX + '-nama').value.trim();
             if (!nip || !nama) return alert('NIP dan Nama wajib diisi!');
             const dryRun = bodyEl.querySelector('#' + STYLE_PREFIX + '-dryrun').checked;
+            const validasiAT = bodyEl.querySelector('#' + STYLE_PREFIX + '-validasi-at').checked;
+            if (validasiAT && !dryRun && !confirm('Semua hasil yang berhasil terisi akan langsung divalidasi AT.\n\nSetelah divalidasi, hasil terkunci dan tidak bisa diubah sendiri. Pastikan isi Excel sudah final.\n\nLanjutkan?')) return;
+            state.validasiAT = validasiAT;
             state.skipFilled = bodyEl.querySelector('#' + STYLE_PREFIX + '-skip-filled').checked;
             state.skipValidated = bodyEl.querySelector('#' + STYLE_PREFIX + '-skip-validated').checked;
             state.excelConfig.headerRow = parseInt(bodyEl.querySelector('#' + STYLE_PREFIX + '-header-row').value) || 16;
@@ -1437,8 +1527,47 @@
             appendLog(`[${cur}/${total}] ${no} — ${status}`, type);
         }, dryRun);
 
+        // 8. Validasi AT (opsional) — hanya yang berhasil terisi di proses ini
+        if (state.validasiAT) await langkahValidasi(summary, dryRun);
+
         state.running = false;
         renderSummary(summary);
+    }
+
+    async function langkahValidasi(summary, dryRun) {
+        const items = summary.terisi;
+        if (dryRun) {
+            const n = items.filter(s => !s.textDiff && !s.ragu).length;
+            appendLog(`▶ Validasi AT (simulasi): ${n} dari ${items.length} akan divalidasi${n < items.length ? `, ${items.length - n} perlu dicek manual karena teksnya tidak sama persis` : ''}`, 'info');
+            return;
+        }
+        if (summary.cancelled || summary.stoppedEarly) {
+            appendLog('▶ Validasi AT tidak dijalankan karena pengisian berhenti di tengah', 'stopped');
+            summary.validasi = { total: items.length, ok: 0, sudah: 0, lewat: [], gagal: [], tercatat: null, tidakJalan: true };
+            return;
+        }
+        if (!items.length) return;
+        appendLog(`▶ Validasi AT: ${items.length} hasil`, 'info');
+        setStatusBanner(`Validasi AT ${items.length} hasil...`, 'info');
+        const v = await runValidasiAT(items, String(state.auditor.nip).trim(), (cur, total, no, status, type) => {
+            const pct = Math.round((cur / total) * 100);
+            bodyEl.querySelector('#' + STYLE_PREFIX + '-progress-text').textContent = `Validasi AT ${cur} / ${total}`;
+            bodyEl.querySelector('#' + STYLE_PREFIX + '-progress-pct').textContent = pct + '%';
+            bodyEl.querySelector('#' + STYLE_PREFIX + '-progress-fill').style.width = pct + '%';
+            appendLog(`[${cur}/${total}] ${no} — ${status}`, type);
+        });
+        if (v.berhenti) appendLog('  Validasi AT dihentikan setelah 3 gagal berturut-turut. Isian tetap tersimpan', 'stopped');
+        if (v.batal) appendLog('  Validasi AT dihentikan user. Isian tetap tersimpan', 'stopped');
+        // Bukti akhir dari SIAP, bukan sekadar jawaban POST.
+        v.tercatat = null;
+        try {
+            const st = await fetchUserPicStates(state.subId, await fetchProjectId(state.subId), state.auditor.nip);
+            v.tercatat = items.filter(s => { const x = st.get(String(s.id).toUpperCase()); return x && x.at; }).length;
+            appendLog(`▶ Tercatat tervalidasi AT di SIAP: ${v.tercatat}/${items.length}`, v.tercatat === items.length ? 'ok' : 'skip');
+        } catch (e) {
+            appendLog(`  Status akhir validasi gagal dibaca (${e.message}) — cek di SIAP`, 'skip');
+        }
+        summary.validasi = v;
     }
 
     function renderSummary(s) {
@@ -1451,6 +1580,11 @@
         let extra = '';
         if (s.stoppedEarly) extra += `<br><span style="font-size:11px;">Error terakhir: ${escapeHtml(s.lastError)}</span>`;
         if (s.uncertain > 0) extra += `<br><span style="font-size:11px;">${s.uncertain} prosedur timeout — mungkin sudah tersimpan, cek di SIAP: ${escapeHtml(s.uncertainList.slice(0, 5).join(', '))}${s.uncertain > 5 ? ', …' : ''}</span>`;
+        if (s.validasi) {
+            const v = s.validasi, n = v.tercatat == null ? v.ok + v.sudah : v.tercatat;
+            if (n < v.total && bannerLevel === 'ok') { bannerLevel = 'warn'; bannerText = '⚠ Terisi, tetapi belum semua tervalidasi AT'; }
+            extra += `<br><span style="font-size:11px;">Validasi AT: ${n} dari ${v.total} hasil${n < v.total ? '. Sisanya validasi manual di SIAP (alasan di log)' : ''}</span>`;
+        }
         setStatusBanner(bannerText + extra, bannerLevel);
 
         const sumEl = bodyEl.querySelector('#' + STYLE_PREFIX + '-summary');
@@ -1503,7 +1637,7 @@
         state: state,
         version: VERSION,
         // Fungsi murni buat pengujian (tidak dipakai UI).
-        _t: { parseExcel, normKkp, normStep, normPert, matchKinerja, matchKriteria, matchProsedur, attachKinerjaKeys, formatHasilHtml },
+        _t: { parseExcel, normKkp, normStep, normPert, matchKinerja, matchKriteria, matchProsedur, attachKinerjaKeys, formatHasilHtml, teksInti, cekSiapValidasi },
     };
 
     // Initial render
