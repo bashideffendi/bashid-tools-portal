@@ -1,0 +1,13 @@
+# Disembunyikan sementara dari masbash.id (7 Des 2026, permintaan pemilik).
+# Untuk menayangkan lagi: hapus baris exclude di bawah dan hapus status "draft"
+# pada entri SIAP PKP Filler di project/index.html.
+# Catatan: static/siap-pkp-filler/ (app.js + logo) SENGAJA tetap tayang, karena
+# bookmarklet yang sudah terpasang memuat app.js dari sana setiap kali dijalankan.
+exclude:
+  - siap-pkp-filler.html
+  - static/downloads/SIAP-PKP-Filler.zip
+  - static/thumbs/siap-pkp-filler.webp
+  - logos/siap-pkp-filler.html
+  - "audit-kawan/Logo Siyap.dc.html"
+  - siap-akun-filler.html
+  - static/siap-akun-filler
